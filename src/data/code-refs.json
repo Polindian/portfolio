@@ -56,6 +56,11 @@
       "start": 583,
       "end": 586
     },
+    "AChrisCharacter::IsLocallyControlledByPlayer": {
+      "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
+      "start": 66,
+      "end": 69
+    },
     "AChrisCharacter::MaxHealthUpdated": {
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
       "start": 430,
@@ -475,6 +480,11 @@
       "path": "Source/AnimationTesting/Private/GAS/ProjectileActor.cpp",
       "start": 30,
       "end": 51
+    },
+    "AProjectileActor::SpawnImpactVFX": {
+      "path": "Source/AnimationTesting/Private/GAS/ProjectileActor.cpp",
+      "start": 108,
+      "end": 115
     },
     "AProjectileActor::Tick": {
       "path": "Source/AnimationTesting/Private/GAS/ProjectileActor.cpp",
