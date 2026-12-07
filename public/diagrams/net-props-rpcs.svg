@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1072" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="Replicated properties and RPCs in fourteen numbered steps. State: 1, GetLifetimeReplicatedProps registers each property and says who receives it and when its OnRep runs; 2, only the server changes it, for example AddDeath or SetArenaAmbienceActive; 3, it arrives at the next network update only if it differs from the last value sent, and late joiners receive the current value; 4, the client's OnRep reacts, broadcasting match stats to the UI or starting the ambience loop. Attributes take the same path into GAS: 5, OnRep_Health runs after the number is already copied; 6, GAMEPLAYATTRIBUTE_REPNOTIFY tells the ability system component the old and new value; 7, it re-applies any still-pending predicted change so bars don't flicker; 8, it fires the attribute-changed delegate that the health bars and HealthUpdated listen to. Messages: 9, Server RPCs such as Server_Purchase go from a client to the server, only on actors the client owns; 10, Client RPCs such as Client_OnRoundStart go from the server to one client; 11, all 36 RPCs are reliable; 12, there are no multicasts, because cosmetics travel through GAS montages and cues. Patterns: 13, OnRep never runs on the server, so setters call the same function themselves; 14, a counter that goes up for every reset can't be missed the way a bool flipped on and off can. A property holds lasting state that late joiners receive; an RPC is a moment that anyone not connected misses.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Server</text>
+<rect x="222" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="244" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">One client</text>
+<rect x="422" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="444" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Every client</text>
+<rect x="10" y="38" width="1080" height="170" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">STATE · REPLICATED PROPERTIES · A VALUE EVERYONE SHOULD ALWAYS HAVE</text>
+<rect x="28" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Register</text>
+<text x="42" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetLifetimeReplicatedProps</text>
+<text x="42" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">DOREPLIFETIME_CONDITION_NOTIFY</text>
+<text x="42" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">who gets it, and when</text>
+<text x="42" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the OnRep should run</text>
+<rect x="294" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Server changes it</text>
+<text x="308" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AddDeath · AddHeroKill</text>
+<text x="308" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetArenaAmbienceActive</text>
+<text x="308" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">only the server writes;</text>
+<text x="308" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">clients only read</text>
+<rect x="560" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">It arrives</text>
+<text x="574" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">at the next net update,</text>
+<text x="574" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">only if it differs from</text>
+<text x="574" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the last value sent;</text>
+<text x="574" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">late joiners get it too</text>
+<rect x="826" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">React</text>
+<text x="840" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnRep_MatchStatsArray</text>
+<text x="840" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">→ broadcast to the UI</text>
+<text x="840" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnRep_ArenaAmbienceActive</text>
+<text x="840" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">→ start the loop</text>
+<path d="M276 134 L290 134" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 134 L556 134" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 134 L822 134" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="232" width="1080" height="170" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="256" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">ATTRIBUTES · THE SAME PATH, HANDED TO GAS</text>
+<rect x="28" y="266" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="286" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="290" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="291" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Health arrives</text>
+<text x="42" y="314" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnRep_Health</text>
+<text x="42" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the number is already</text>
+<text x="42" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">copied, but nothing</text>
+<text x="42" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">has reacted yet</text>
+<rect x="294" y="266" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="310" cy="286" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="310" y="290" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="328" y="291" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Tell GAS</text>
+<text x="308" y="314" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GAMEPLAYATTRIBUTE_REPNOTIFY</text>
+<text x="308" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">"Health is now 80,</text>
+<text x="308" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">it used to be 100"</text>
+<rect x="560" y="266" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="286" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="290" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="594" y="291" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Keep predictions</text>
+<text x="574" y="314" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the ASC re-applies any</text>
+<text x="574" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">still-pending predicted</text>
+<text x="574" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">change, e.g. a mana cost,</text>
+<text x="574" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">so bars never flicker</text>
+<rect x="826" y="266" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="286" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="290" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="860" y="291" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Fire the delegate</text>
+<text x="840" y="314" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetGameplayAttribute</text>
+<text x="840" y="332" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  ValueChangeDelegate</text>
+<text x="840" y="350" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UValueGauge::ValueChanged</text>
+<text x="840" y="368" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">HealthUpdated</text>
+<path d="M276 328 L290 328" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 328 L556 328" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 328 L822 328" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="426" width="1080" height="170" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="450" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">MESSAGES · RPCs · A MOMENT IN TIME</text>
+<rect x="28" y="460" width="246" height="124" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="480" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="484" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">9</text>
+<text x="62" y="485" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Server RPC</text>
+<text x="42" y="508" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Server_Purchase</text>
+<text x="42" y="526" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Server_VoteContinue</text>
+<text x="42" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">client → server, only on</text>
+<text x="42" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">actors the client owns</text>
+<rect x="294" y="460" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="480" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="484" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">10</text>
+<text x="328" y="485" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Client RPC</text>
+<text x="308" y="508" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Client_OnRoundStart</text>
+<text x="308" y="526" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Client_ItemAdded</text>
+<text x="308" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">server → one client:</text>
+<text x="308" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">phases, banners, replies</text>
+<rect x="560" y="460" width="246" height="124" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<circle cx="576" cy="480" r="10" fill="none" stroke="#d9a441" stroke-width="1.5"/>
+<text x="576" y="484" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">11</text>
+<text x="594" y="485" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">All reliable</text>
+<text x="574" y="508" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">36 RPCs, all Reliable</text>
+<text x="574" y="526" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">resent until they arrive,</text>
+<text x="574" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">in order; too many piled</text>
+<text x="574" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">up disconnects a client</text>
+<rect x="826" y="460" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="480" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="484" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">12</text>
+<text x="860" y="485" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">No multicasts</text>
+<text x="840" y="508" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">cosmetics reach everyone</text>
+<text x="840" y="526" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">through GAS: replicated</text>
+<text x="840" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">montages fire notifies,</text>
+<text x="840" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">effects carry cues</text>
+<rect x="10" y="620" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#b08cff" stroke-opacity="0.5"/>
+<text x="28" y="644" font-size="12.5" fill="#b08cff" font-weight="700" text-anchor="start">TWO PATTERNS</text>
+<rect x="28" y="654" width="512" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="674" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="678" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">13</text>
+<text x="62" y="679" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">OnRep never runs on the server</text>
+<text x="42" y="702" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the setter calls the same function itself:</text>
+<text x="42" y="720" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetArenaAmbienceActive → ApplyArenaAmbienceState</text>
+<text x="42" y="738" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ServerResetToUnequipped → ResetToUnequipped</text>
+<rect x="560" y="654" width="512" height="104" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="674" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="678" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">14</text>
+<text x="594" y="679" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">A counter as an event</text>
+<text x="574" y="702" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">ResetCount goes up by one for every reset</text>
+<text x="574" y="720" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a bool flipped on and off between two updates</text>
+<text x="574" y="738" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">looks unchanged; a new number always arrives</text>
+<rect x="10" y="794" width="1080" height="140" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="818" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">PROPERTY OR RPC?</text>
+<rect x="28" y="828" width="512" height="94" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="42" y="853" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Replicated property</text>
+<text x="42" y="876" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">state that lasts: match stats, ambience, attributes</text>
+<text x="42" y="894" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">late joiners get the current value automatically</text>
+<rect x="560" y="828" width="512" height="94" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="574" y="853" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">RPC</text>
+<text x="574" y="876" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a moment: "buy this", "round starts now"</text>
+<text x="574" y="894" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">anyone not connected at that moment misses it</text>
+<rect x="10" y="958" width="1080" height="104" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="982" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">LINKS TO OTHER SECTIONS</text>
+<rect x="28" y="992" width="512" height="58" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="42" y="1017" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Comes in from</text>
+<text x="42" y="1040" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Authority: only the server writes state</text>
+<rect x="560" y="992" width="512" height="58" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="574" y="1017" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Goes out to</text>
+<text x="574" y="1040" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Ownership: which actors a client can call Server RPCs on</text>
+</svg>

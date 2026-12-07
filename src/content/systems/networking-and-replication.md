@@ -80,19 +80,69 @@ The numbers match the diagram.
 
 ### Replicated properties vs RPCs
 
-<div class="placeholder">GIF / screenshot: Replicated properties vs RPCs</div>
+<figure class="diagram">
+  <a href="../../diagrams/net-props-rpcs.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/net-props-rpcs.svg" alt="Replicated properties and RPCs in fourteen numbered steps. State: 1, GetLifetimeReplicatedProps registers each property and says who receives it and when its OnRep runs; 2, only the server changes it, for example AddDeath or SetArenaAmbienceActive; 3, it arrives at the next network update only if it differs from the last value sent, and late joiners receive the current value; 4, the client's OnRep reacts, broadcasting match stats to the UI or starting the ambience loop. Attributes take the same path into GAS: 5, OnRep_Health runs after the number is already copied; 6, GAMEPLAYATTRIBUTE_REPNOTIFY tells the ability system component the old and new value; 7, it re-applies any still-pending predicted change so bars don't flicker; 8, it fires the attribute-changed delegate that the health bars and HealthUpdated listen to. Messages: 9, Server RPCs such as Server_Purchase go from a client to the server, only on actors the client owns; 10, Client RPCs such as Client_OnRoundStart go from the server to one client; 11, all 36 RPCs are reliable; 12, there are no multicasts, because cosmetics travel through GAS montages and cues. Patterns: 13, OnRep never runs on the server, so setters call the same function themselves; 14, a counter that goes up for every reset can't be missed the way a bool flipped on and off can. A property holds lasting state that late joiners receive; an RPC is a moment that anyone not connected misses. The table below lists every function." /></a>
+  <figcaption>Lasting state travels as replicated properties that every client reacts to; one-off moments travel as RPCs.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: examples from the game and when I chose each.
+Everything the server decides has to reach the clients one of two ways. **Replicated properties** carry state that lasts, like match stats, the arena ambience and every attribute: the server changes the value and Unreal keeps each client's copy up to date, including players who connect later. **RPCs** carry moments: a client asking to buy something, or the server telling one player the round has started. The game has 36 RPCs and no multicasts: anything every player should see travels as state or through GAS.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Runs on |
+|---|---|---|---|
+| 1 | Register | [`GetLifetimeReplicatedProps`](code:AChrisGameState::GetLifetimeReplicatedProps) → `DOREPLIFETIME_CONDITION_NOTIFY(..., COND_None, REPNOTIFY_Always)` | Every machine (set-up) |
+| 2 | Server changes it | [`AddDeath`](code:AChrisGameState::AddDeath), [`SetArenaAmbienceActive`](code:AChrisGameState::SetArenaAmbienceActive) | Server |
+| 3 | It arrives | At the actor's next network update, only if the value differs from the last one sent to that client | Every client |
+| 4 | React | [`OnRep_MatchStatsArray`](code:AChrisGameState::OnRep_MatchStatsArray) → `OnMatchStatsUpdated.Broadcast`; [`OnRep_ArenaAmbienceActive`](code:AChrisGameState::OnRep_ArenaAmbienceActive) → `ApplyArenaAmbienceState` | Every client |
+| 5 | Health arrives | [`OnRep_Health`](code:UChrisAttributeSet::OnRep_Health) | Every client |
+| 6 | Tell GAS | `GAMEPLAYATTRIBUTE_REPNOTIFY(UChrisAttributeSet, Health, OldValue)` → the ASC's `SetBaseAttributeValueFromReplication` | Every client |
+| 7 | Keep predictions | The ASC re-applies any predicted change still waiting for the server | Owning client |
+| 8 | Fire the delegate | `GetGameplayAttributeValueChangeDelegate` → [`UValueGauge::ValueChanged`](code:UValueGauge::ValueChanged), [`HealthUpdated`](code:UChrisAbilitySystemComponent::HealthUpdated) | Every client |
+| 9 | Server RPC | [`Server_Purchase`](code:UInventoryComponent::Server_Purchase_Implementation), [`Server_VoteContinue`](code:AChrisPlayerController::Server_VoteContinue_Implementation), [`Server_ReportLoaded`](code:AChrisPlayerController::Server_ReportLoaded_Implementation) | Owning client → server |
+| 10 | Client RPC | [`StartRound`](code:AChrisGameMode::StartRound) → `ForEachPlayerController` → [`Client_OnRoundStart`](code:AChrisPlayerController::Client_OnRoundStart_Implementation); [`Client_ShowBanner`](code:AChrisPlayerController::Client_ShowBanner_Implementation) | Server → one client |
+| 11 | All reliable | Every `UFUNCTION(Server, …)` and `UFUNCTION(Client, …)` is `Reliable` | Both |
+| 12 | No multicasts | Replicated montages fire notifies on each machine; gameplay effects carry cues | Every client |
+| 13 | No OnRep on the server | [`SetArenaAmbienceActive`](code:AChrisGameState::SetArenaAmbienceActive) and [`ServerResetToUnequipped`](code:USwordEquipComponent::ServerResetToUnequipped) call the same function their OnRep calls | Server |
+| 14 | A counter as an event | [`ServerResetToUnequipped`](code:USwordEquipComponent::ServerResetToUnequipped) → `++ResetCount` → [`OnRep_ResetCount`](code:USwordEquipComponent::OnRep_ResetCount) → `ResetToUnequipped` | Server → every client |
 
 #### How it works
 
-TODO
+**Registering a property** – a variable marked `Replicated` or `ReplicatedUsing = OnRep_…` only replicates once it's listed in `GetLifetimeReplicatedProps`. `DOREPLIFETIME_CONDITION_NOTIFY` adds two choices: a condition for who receives it (`COND_None` means everyone) and when the OnRep runs (`REPNOTIFY_Always` runs it on every update that arrives, even one that looks unchanged).
+
+**Snapshots, not a stream of changes** – the server doesn't send a message for every change. At each of an actor's network updates it compares every replicated property's current value with the last value it sent to each client, and sends only the ones that differ. Anything that changes and changes back between two updates is never seen. A newly connected player receives the current value of everything, so a late joiner hears the arena ambience straight away: the value arrives as `true`, the OnRep runs, and the loop starts.
+
+**OnRep is the client's hook** – a replicated value changes silently. The OnRep function is where a client reacts. `OnRep_MatchStatsArray` broadcasts a delegate that the scoreboard and match stats screen listen to, so the Game State never needs to know which widgets exist.
+
+**Attributes: why the macro is needed** – by the time `OnRep_Health` runs, the new number has already been copied into the variable, but nothing else knows. Everything that shows health listens to GAS, not to the variable: the health bars bind to `GetGameplayAttributeValueChangeDelegate` and so does the low-health vignette. `GAMEPLAYATTRIBUTE_REPNOTIFY` hands the new and old values to the ability system component, which then fires that delegate. Without the one line, the value would be correct on every client while their health bars and vignette stayed frozen. On the server it isn't needed, because the server changes attributes through GAS in the first place.
+
+**Attributes: why predictions are re-applied** – a hero's own client predicts some changes before the server has seen them. Casting a heavy attack spends its mana on the client immediately: the bar shows 100 → 70. The server may still send Mana = 100 for a moment, because it hasn't processed the cast yet. If that value simply replaced the client's, the bar would jump back to 100 and then drop to 70 again when the server caught up. Instead, the ability system takes the server's 100 and re-applies the still-pending predicted −30, so the player keeps seeing 70. Once the server confirms the cast, the prediction is cleared and the server's own 70 is used. If the server rejects the cast, the prediction is removed and the bar goes back up to 100. That's the rollback a player sees.
+
+**OnRep never runs on the server** – in C++ an OnRep only runs when an update arrives, and the server is where updates come from. Any setter whose OnRep does real work calls the same function itself: `SetArenaAmbienceActive` calls `ApplyArenaAmbienceState`, which matters on a listen server where the host is also a player, and returns early on a dedicated server. `ServerResetToUnequipped` resets the server's own swords directly for the same reason.
+
+**A counter as an event** – resetting swords at the start of a round is a one-off event that should reach every client, including on the next round and the one after. A `bool` can't do this: after the first reset it stays `true`, and setting `true` again isn't a change, so nothing is sent; switching it off and on again between two network updates looks like no change at all. `ResetCount` goes up by one for every reset, so each reset is a new value the client can't miss. It's a `uint8`, so it wraps from 255 to 0, which is still a change.
+
+**RPCs, and why all of them are reliable** – a Server RPC runs on the server when a client calls it, but only on actors that client owns, which the next section covers. A Client RPC runs on the one player who owns the actor it's called on. All 36 are `Reliable`: guaranteed to arrive, in order, resent if lost. That's right for phase changes, banners and purchases, where a missed message breaks the game. The cost is that a client with too many reliable messages queued up during a lag spike gets disconnected, so frequent, quickly outdated messages should be unreliable.
+
+**Why there are no multicasts** – everything every player should see already travels another way. GAS replicates the montages abilities play, and each machine's anim notifies spawn the VFX and sounds. Gameplay effects carry gameplay cues. Deaths travel as a replicated tag. A multicast would only repeat what those already deliver.
+
+**Links to other sections**
+
+- **Authority** (previous) – only the server writes replicated state; clients only read it.
+- **[Match flow](../gameplay-framework/)** – the phase changes these Client RPCs announce come from the Game Mode's match loop.
+- **[Attributes, XP & levelling](../gas-and-combat/#attributes-xp--levelling)** – the attribute sets whose properties replicate here.
+- **Ownership & relevancy** (next) – which actors a client is allowed to call Server RPCs on, and which actors each client receives at all.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **State on the Game State, moments as RPCs** – match stats and the ambience are state, so anyone who connects gets them. Purchases and requests are moments, so they're RPCs. The one exception I'd change is the round timer: it's announced by RPC, so a player who reconnects mid-round misses it (see What I'd do differently).
+- **Delegates on the OnRep, not UI code** – the Game State broadcasts and widgets subscribe. It never needs to know what UI exists, and a new widget is one more listener.
+- **Everyone gets every attribute today** – every attribute uses `COND_None`, which kept set-up simple, but it sends private values like souls and proc counters to every player. Owner-only replication is on my list.
+- **Reliable everywhere, deliberately for now** – every RPC is a state change or a request, where losing one is worse than resending it. The countdown tick is the one I'd remove: the client already knows the countdown's length and can count itself.
 
 ### Ownership & relevancy
 

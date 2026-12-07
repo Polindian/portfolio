@@ -286,10 +286,30 @@
       "start": 671,
       "end": 674
     },
+    "AChrisGameState::AddDeath": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 659,
+      "end": 662
+    },
     "AChrisGameState::AssignRandomCharactersToEmptySlots": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 382,
       "end": 401
+    },
+    "AChrisGameState::GetLifetimeReplicatedProps": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 132,
+      "end": 139
+    },
+    "AChrisGameState::OnRep_ArenaAmbienceActive": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 617,
+      "end": 620
+    },
+    "AChrisGameState::OnRep_MatchStatsArray": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 741,
+      "end": 744
     },
     "AChrisGameState::OnRep_PlayerSelectionArray": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
@@ -305,6 +325,11 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 29,
       "end": 53
+    },
+    "AChrisGameState::SetArenaAmbienceActive": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 607,
+      "end": 615
     },
     "AChrisGameState::SetCharacterSelected": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
@@ -345,6 +370,16 @@
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
       "start": 290,
       "end": 311
+    },
+    "AChrisPlayerController::Client_OnRoundStart_Implementation": {
+      "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
+      "start": 482,
+      "end": 523
+    },
+    "AChrisPlayerController::Client_ShowBanner_Implementation": {
+      "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
+      "start": 402,
+      "end": 423
     },
     "AChrisPlayerController::OnPossess": {
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
@@ -635,6 +670,11 @@
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.h",
       "start": 76,
       "end": 292
+    },
+    "UChrisAttributeSet::OnRep_Health": {
+      "path": "Source/AnimationTesting/Private/GAS/ChrisAttributeSet.cpp",
+      "start": 326,
+      "end": 329
     },
     "UChrisAttributeSet::PostGameplayEffectExecute": {
       "path": "Source/AnimationTesting/Private/GAS/ChrisAttributeSet.cpp",
@@ -1120,6 +1160,11 @@
       "path": "Source/AnimationTesting/Private/GAS/Thrust.cpp",
       "start": 124,
       "end": 173
+    },
+    "UValueGauge::ValueChanged": {
+      "path": "Source/AnimationTesting/Private/Widgets/ValueGauge.cpp",
+      "start": 157,
+      "end": 160
     }
   }
 }
