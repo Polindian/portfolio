@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="Testing multiplayer in ten numbered steps. Three ways to run a match: play in the editor as client, with a dedicated server and clients connected directly and no backend; the online flow on one PC, with launch scripts, the local coordinator and Epic Online Services; and the same flow on AWS with packaged Linux servers in Docker. The online flow on one PC: 1, a script launches two game clients, each logged in as a different Epic test account through the Dev Auth Tool; 2, a client invents a search ID and asks the coordinator for a match, and the coordinator launches a dedicated server; 3, the server takes the next free port, advertises an EOS session tagged with the search ID and port, and sends heartbeats; 4, the client finds that session, uses 127.0.0.1 with the server's port, and travels. On AWS: 5, the coordinator runs in a container at a public address; 6, it starts a server container per match with its port opened, reading free ports from Docker; 7, a secret lets only those servers post match results. Making tests realistic: 8, network emulation adds lag and packet loss; 9, the practice arena with skeletons, and planned debug tools, replace a second player; 10, a networking trace measures bytes per actor, property and RPC.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Client</text>
+<rect x="252" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="274" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Server and coordinator</text>
+<rect x="482" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="504" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Epic Online Services</text>
+<rect x="712" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="734" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Tooling</text>
+<rect x="10" y="38" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">THREE WAYS TO RUN A MATCH</text>
+<rect x="28" y="72" width="324" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="42" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Play in editor, as client</text>
+<text x="42" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a dedicated server and clients,</text>
+<text x="42" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">connected directly: no login,</text>
+<text x="42" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">no coordinator. Fast, breakpoints</text>
+<rect x="388" y="72" width="324" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="402" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">The online flow, on one PC</text>
+<text x="402" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">launch scripts + local coordinator</text>
+<text x="402" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">+ EOS login and sessions;</text>
+<text x="402" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">catches backend bugs</text>
+<rect x="748" y="72" width="324" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="762" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">The online flow, on AWS</text>
+<text x="762" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the same flow with packaged</text>
+<text x="762" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Linux servers in Docker,</text>
+<text x="762" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">over the real internet</text>
+<rect x="10" y="212" width="1080" height="170" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="236" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">THE ONLINE FLOW ON ONE PC</text>
+<rect x="28" y="246" width="246" height="124" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="266" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Two clients</text>
+<text x="42" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">launchTwoClients.bat</text>
+<text x="42" y="312" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">-game, windowed 1280×720</text>
+<text x="42" y="330" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">-DevAuthCred=Chris1 / 2:</text>
+<text x="42" y="348" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">two Epic test accounts</text>
+<rect x="294" y="246" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="266" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Ask for a match</text>
+<text x="308" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /Session</text>
+<text x="308" y="312" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the client invents a</text>
+<text x="308" y="330" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">search ID; the coordinator</text>
+<text x="308" y="348" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">launches a server</text>
+<rect x="560" y="246" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="266" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Server advertises</text>
+<text x="574" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">-PORT: the next free one</text>
+<text x="574" y="312" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">EOS session tagged with</text>
+<text x="574" y="330" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the search ID and port;</text>
+<text x="574" y="348" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">heartbeats every interval</text>
+<rect x="826" y="246" width="246" height="124" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="842" cy="266" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="842" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Find and travel</text>
+<text x="840" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">FindSessions(search ID)</text>
+<text x="840" y="312" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">-TESTING_URL=127.0.0.1</text>
+<text x="840" y="330" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ReplacePort(server port)</text>
+<text x="840" y="348" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ClientTravel</text>
+<path d="M276 308 L290 308" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M542 308 L556 308" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M808 308 L822 308" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="406" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="430" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">ON AWS</text>
+<rect x="28" y="440" width="324" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="460" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="464" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="465" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Coordinator in a container</text>
+<text x="42" y="488" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the same four endpoints;</text>
+<text x="42" y="506" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">clients' CoordinatorURL points</text>
+<text x="42" y="524" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">at the AWS machine</text>
+<rect x="388" y="440" width="324" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="404" cy="460" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="404" y="464" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="422" y="465" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">A server per match</text>
+<text x="402" y="488" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">docker run ... server -PORT=N</text>
+<text x="402" y="506" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">ports opened for TCP and UDP;</text>
+<text x="402" y="524" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">free ports read from docker ps</text>
+<rect x="748" y="440" width="324" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="764" cy="460" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="764" y="464" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="782" y="465" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Only real servers post</text>
+<text x="762" y="488" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">-SERVER_SECRET</text>
+<text x="762" y="506" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">only servers the coordinator</text>
+<text x="762" y="524" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">launched can post match results</text>
+<rect x="10" y="580" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="604" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">MAKING TESTS REALISTIC</text>
+<rect x="28" y="614" width="324" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<circle cx="44" cy="634" r="10" fill="none" stroke="#5fa8ff" stroke-width="1.5"/>
+<text x="44" y="638" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="62" y="639" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Fake lag and loss</text>
+<text x="42" y="662" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Network Emulation: Average, Bad</text>
+<text x="42" y="680" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">NetEmulation.PktLag 150</text>
+<text x="42" y="698" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">NetEmulation.PktLoss 5</text>
+<rect x="388" y="614" width="324" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<circle cx="404" cy="634" r="10" fill="none" stroke="#5fa8ff" stroke-width="1.5"/>
+<text x="404" y="638" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">9</text>
+<text x="422" y="639" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Test without a second player</text>
+<text x="402" y="662" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the practice arena with skeletons;</text>
+<text x="402" y="680" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">planned: a training dummy and</text>
+<text x="402" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">debug commands (stun me, souls)</text>
+<rect x="748" y="614" width="324" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<circle cx="764" cy="634" r="10" fill="none" stroke="#5fa8ff" stroke-width="1.5"/>
+<text x="764" y="638" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">10</text>
+<text x="782" y="639" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Measure</text>
+<text x="762" y="662" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">-trace=net -NetTrace=1</text>
+<text x="762" y="680" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Networking Insights: bytes per</text>
+<text x="762" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">actor, property and RPC (next)</text>
+<rect x="10" y="754" width="1080" height="136" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="778" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">LINKS TO OTHER SECTIONS</text>
+<rect x="28" y="786" width="512" height="92" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="42" y="811" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Comes in from</text>
+<text x="42" y="834" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Authority and GAS over the network: what to</text>
+<text x="42" y="852" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">look for under lag (rollbacks, corrections)</text>
+<rect x="560" y="786" width="512" height="92" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="574" y="811" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Goes out to</text>
+<text x="574" y="834" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Online backend: the coordinator, EOS sessions</text>
+<text x="574" y="852" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">and the AWS deployment in full</text>
+</svg>

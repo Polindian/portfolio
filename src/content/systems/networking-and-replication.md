@@ -1,12 +1,12 @@
 ---
 title: "Networking & Replication"
-summary: "Server-authoritative multiplayer on dedicated servers: what replicates, who owns what, and how I measured and reduced network cost."
+summary: "Server-authoritative multiplayer on dedicated servers: who decides what, what replicates, who owns what, how abilities are predicted, and how I test it."
 order: 3
-tags: ["Dedicated server", "Replication", "RPCs", "Prediction", "Unreal Insights"]
+tags: ["Dedicated server", "Replication", "RPCs", "Prediction", "EOS sessions"]
 glance:
   - "A dedicated server is the only authority: damage, rewards, purchases and the match are decided there"
   - "Clients predict their own abilities and movement; menus like the shop wait for the server"
-  - "TODO: e.g. Measured bandwidth with Networking Insights and cut X%"
+  - "Five replication and session bugs found and fixed; bandwidth measurement with Networking Insights is next"
 keyFiles:
   - { path: "Framework/ChrisGameState.cpp", note: "Replicated match state" }
   - { path: "Player/ChrisPlayerState.cpp", note: "Replicated player data" }
@@ -278,44 +278,147 @@ The numbers match the diagram.
 
 ### Testing setup
 
-<div class="placeholder">GIF / screenshot: Testing setup</div>
+<figure class="diagram">
+  <a href="../../diagrams/net-testing.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/net-testing.svg" alt="Testing multiplayer in ten numbered steps. Three ways to run a match: play in the editor as client, with a dedicated server and clients connected directly and no backend; the online flow on one PC, with launch scripts, the local coordinator and Epic Online Services; and the same flow on AWS with packaged Linux servers in Docker. The online flow on one PC: 1, a script launches two game clients, each logged in as a different Epic test account through the Dev Auth Tool; 2, a client invents a search ID and asks the coordinator for a match, and the coordinator launches a dedicated server; 3, the server takes the next free port, advertises an EOS session tagged with the search ID and port, and sends heartbeats; 4, the client finds that session, uses 127.0.0.1 with the server's port, and travels. On AWS: 5, the coordinator runs in a container at a public address; 6, it starts a server container per match with its port opened, reading free ports from Docker; 7, a secret lets only those servers post match results. Making tests realistic: 8, network emulation adds lag and packet loss; 9, the practice arena with skeletons, and planned debug tools, replace a second player; 10, a networking trace measures bytes per actor, property and RPC. The table below lists every function." /></a>
+  <figcaption>Play-in-editor for gameplay, the full online flow on one PC for the backend, and the same flow on AWS over the real internet.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: dedicated server + multiple clients locally, Dev Auth Tool, launch scripts, network emulation.
+I test multiplayer three ways. Playing in the editor as a client starts a dedicated server and several clients connected directly, which is the fastest way to check gameplay and replication. Launch scripts run the full online flow on one PC: two game clients log in as different Epic accounts, the local coordinator starts a real dedicated server, and the clients find it through EOS sessions. The same flow runs on AWS with packaged Linux servers in Docker containers, so the last checks happen over the real internet.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Runs on |
+|---|---|---|---|
+| 1 | Two clients | `launchTwoClients.bat` → `UnrealEditor.exe -game -log -epicapp=GameClient -TESTING_URL="127.0.0.1:7777" -DevAuthCred=Chris1` (and `Chris2`) `-windowed -ResX=1280 -ResY=720` | My PC |
+| 2 | Ask for a match | [`RequestCreateAndJoinSession`](code:UChrisGameInstance::RequestCreateAndJoinSession) → `POST /Session` with a session name and a new search ID → the coordinator's `CreateServerLocalTest` → `UnrealEditor.exe -server -SESSION_NAME -SESSION_SEARCH_ID -PORT` | Client → coordinator |
+| 3 | Server advertises | The game instance sees it's a session server → [`CreateSession`](code:UChrisGameInstance::CreateSession) on EOS with the search ID and port; heartbeats to `POST /SessionStatus` | Server |
+| 4 | Find and travel | EOS search for the search ID → [`FindCreateSessionCompleted`](code:UChrisGameInstance::FindCreateSessionCompleted) → [`JoinSessionWithSearchResult`](code:UChrisGameInstance::JoinSessionWithSearchResult) → [`JoinSessionCompleted`](code:UChrisGameInstance::JoinSessionCompleted): [`GetTestingURL`](code:UChrisNetStatics::GetTestingURL) overrides the address, [`ReplacePort`](code:UChrisNetStatics::ReplacePort), `ClientTravel` | Client |
+| 5 | Coordinator in a container | The same Flask endpoints; `CoordinatorURL` points at the AWS machine | AWS |
+| 6 | A server per match | `docker run --rm -p N:N/tcp -p N:N/udp server -server ... -PORT=N`; `FindNextAvailablePort` reads used ports from `docker ps` | AWS |
+| 7 | Only real servers post | `-SERVER_SECRET` passed only to launched servers, checked when match results are posted | AWS |
+| 8 | Fake lag and loss | Editor Preferences → Level Editor → Play → Multiplayer Options → Enable Network Emulation; console `NetEmulation.PktLag 150`, `NetEmulation.PktLoss 5` | Any build |
+| 9 | Test without a second player | The practice arena with skeletons; a training dummy and debug commands are planned | Any build |
+| 10 | Measure | `-trace=net -NetTrace=1` → Unreal Insights → Networking Insights | Server and client |
 
 #### How it works
 
-TODO
+**What the launch flags do** – `-game` runs the project as the game, with no editor windows, from the editor executable. `-log` opens a log window. `-epicapp` picks which EOS app settings to use: clients use the client ones and servers the server ones. `-DevAuthCred=Chris1` logs in as an Epic account saved under that name in Epic's Dev Auth Tool, a small program that keeps test accounts signed in so the game can log in without a browser. `-windowed -ResX -ResY` make two clients fit side by side. `-TESTING_URL` is the address to connect to, not a port to launch on.
+
+**Why each client is a different account** – EOS knows players by their account. Two clients signed in as the same account would be the same player to EOS and to the server, so the second would clash with the first when joining.
+
+**The coordinator: four endpoints** – the coordinator is a small Python (Flask) web service of my own. `POST /Session` launches a dedicated server with a session name, a search ID and a port, and remembers the session as open. Servers call `POST /SessionStatus` on a heartbeat timer to say they're alive, open, started or ended. `GET /Sessions` lists open sessions for the lobby browser, after pruning any that have missed heartbeats for 90 seconds. `POST /SessionCancel` removes a session and stops its server when a player backs out.
+
+**The search ID is a tracking number** – the client invents it before asking for a match. The coordinator passes it to the server it launches, the server advertises it on its EOS session, and the client searches EOS for exactly that ID. That's how a client finds the server made for it among every session on EOS. The server takes a moment to start, so the client polls until its session appears.
+
+**Why every server gets its own port** – an address has two parts: the machine and the port, which picks a program on that machine. Only one program can listen on a port, so on one machine each new server needs the next free one. On AWS the coordinator asks Docker which ports are in use instead of counting up, so ports are reused once matches end, and each container's port is opened to the internet for TCP and UDP.
+
+**127.0.0.1 and the port swap** – normally the client asks EOS for the server's address. With the server on the same PC, that address may not lead back to it, so a `-TESTING_URL` on the command line replaces it with 127.0.0.1, which always means "this computer". The port in that URL is only a placeholder: the server advertises its own port in its session, and `ReplacePort` swaps it in, so a test URL ending in 7777 connects to a server on 7779.
+
+**Which to use when** – playing in the editor as a client tests gameplay and replication quickly, with breakpoints, but skips logging in, sessions and travel. The launch scripts test the whole online flow and catch backend bugs, like sessions that stay joinable or rejoining after leaving. AWS adds real distance between machines.
+
+**Making tests realistic** – on one PC every message arrives almost instantly, which hides the bugs players meet. Network emulation adds delay and packet loss, either from the editor's Average and Bad profiles or with console commands while playing. That's where prediction rollbacks, movement corrections, abilities firing twice and messages arriving after a round has ended show up.
+
+**Links to other sections**
+
+- **Authority** and **GAS over the network** – what to watch for under fake lag: rollbacks, corrections and late messages.
+- **[Online backend](../online-backend/)** – the coordinator, EOS login and sessions, and the AWS deployment in full.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **A coordinator instead of fixed servers** – starting a server only when a lobby asks for one means no servers sit idle, and each match is isolated in its own process or container.
+- **The same flow locally and on AWS** – the local coordinator mirrors the deployed one, so most backend bugs can be found on one PC before anything is deployed.
+- **Overrides on the command line** – `-TESTING_URL` and `-DevAuthCred` change behaviour for tests without any test-only code paths in the shipped build.
+- **Not yet** – there's no automated test, no training dummy and no bandwidth measurement yet. Network emulation and a Networking Insights trace are my next testing steps.
 
 ## How it connects
 
-- GAS & Combat
-- Gameplay Framework
-- Online Backend — server lifecycle
+<figure class="diagram">
+  <a href="../../diagrams/net-connects.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/net-connects.svg" alt="How networking connects to the rest of the game. One rule runs across every system: the server decides, clients predict their own actions, and each machine draws its own. The gameplay framework's Game Mode exists only on the server, its Game State replicates match stats, and phase changes arrive as Client RPCs. In GAS and combat, abilities are predicted by their owner, damage, deaths and rewards happen on the server, and attributes, tags and cues replicate. The online backend launches a server per match, EOS sessions find it by search ID, and possession sets every owner. UI widgets listen to OnRep and attribute-changed delegates, and the HUD exists only on its own PC. Skeletons are owned by server-only AI controllers, and clients see their replicated movement and montages. Audio and VFX play on each machine through notifies and local cues, 2D sounds only for the local player. What travels: replicated properties for lasting state, RPCs for requests and moments, and nothing for cosmetics each machine works out." /></a>
+  <figcaption>The same three choices run through every system: what the server decides, what the owner predicts, and what each machine draws for itself.</figcaption>
+</figure>
+
+Networking isn't a system of its own so much as a rule every other system follows. The server decides anything that changes the game, a player's own machine predicts that player's actions so they feel instant, and every machine draws its own cosmetics.
+
+- **[Gameplay framework](../gameplay-framework/)** – the Game Mode only exists on the server and runs the match; the Game State replicates the match stats and arena state; phase changes reach each player as Client RPCs.
+- **[GAS & combat](../gas-and-combat/)** – abilities are predicted by their owner and run again on the server, which applies every hit, death and reward; attributes, tags and cues carry the results to everyone.
+- **[Online backend](../online-backend/)** – the coordinator starts a server for each match and EOS sessions lead players to it; possession then sets the ownership every RPC depends on.
+- **UI** – widgets subscribe to OnRep delegates and attribute-changed delegates rather than polling, and the HUD only exists on its own player's PC.
+- **AI** – skeletons are controlled by AI controllers that live only on the server; clients see their replicated movement and montages.
+- **Audio and VFX** – notifies and local cues play on each machine, 2D sounds only for the local player, and the dedicated server skips all of it.
 
 ## Built to extend
 
 #### Easy to add today
 
-TODO: what this system makes easy to add, and which part of the design makes it easy.
+- **New shared state** – a replicated property on the Game State with an OnRep that broadcasts a delegate. Widgets subscribe; nothing on the server needs to know they exist.
+- **A new request from a player** – a Server RPC on a component the player's hero owns, like the inventory. Ownership already routes it, and the reply goes back as a Client RPC.
+- **A new ability** – abilities are predicted by default, so a new one feels instant without extra work, as long as its results stay behind `K2_HasAuthority()`.
+- **A new effect or sound** – a notify or a local cue plays on every machine with no network cost.
+- **A new test scenario** – the launch scripts take command-line overrides, and network emulation needs no code.
 
 #### Would need work first
 
-TODO: honest limits, and what would need changing to remove them.
+- **Reconnecting mid-match** – the round timer and phase arrive as Client RPCs and the inventory reaches clients only as RPCs, so a player who rejoins misses both. The phase and round end time need to move onto the Game State, and the inventory into an owner-only replicated array.
+- **Many more players or regions** – one coordinator on one machine launches every server, using ports 7777 to 8000. Scaling past that means a fleet of machines and a matchmaker, such as a managed game server service.
+- **Fair hits at high ping** – the server checks hits against its own current positions. Long-range or fast abilities would need lag compensation: rewinding targets to where the attacker saw them.
+- **Stricter anti-cheat** – the server owns every result, but the gameplay-event RPC trusts its payload. That has to be closed before anything else is built on top of it.
 
 ## Challenges & bugs
 
-**Symptom → cause → fix → lesson** – TODO: TODO: pick a replication bug — symptom, cause, fix, lesson.
+### Match stats showed every rank as zero
+
+- **Symptom** – the end-of-match screen showed rank 0 for everyone, the MVP panel showed its placeholder values, and the player panel showed 0 on every stat.
+- **Cause** – the screen read the stats once, when the RPC that shows it arrived. That RPC comes down the player controller's channel and the stats array down the Game State's, and nothing guarantees which arrives first. The screen read the array before the ranked version had replicated.
+- **Fix** – the screen subscribes to the Game State's stats delegate ([`HandleMatchStatsUpdated`](code:UMatchStatsWidget::HandleMatchStatsUpdated)) and redraws whenever the array replicates.
+- **Lesson** – an RPC on one actor and a property on another can arrive in either order. Draw from the data when it arrives, not when you're told to look.
+
+### Lobbies stayed joinable after hero selection
+
+- **Symptom** – a player could still find and join a lobby after its players had moved on to hero selection.
+- **Cause** – the session was still advertised, and EOS search results stay stale for a few seconds after a change.
+- **Fix** – [`SetSessionJoinable`](code:UChrisGameInstance::SetSessionJoinable) stops advertising the session and refuses join-in-progress when the lobby moves to hero selection, the server tells the coordinator the session has started so it drops out of the lobby list, and [`ALobbyGameMode::PreLogin`](code:ALobbyGameMode::PreLogin) refuses anyone who still gets through.
+- **Lesson** – search results are a snapshot. The server has to enforce the rule at the door as well as hide the session.
+
+### Rejoining a lobby always failed
+
+- **Symptom** – after leaving a lobby, joining another one failed every time.
+- **Cause** – the client joined under the lobby's advertised session name, but leaving destroyed a session under the default name. The old session was never destroyed, so every new join clashed with it.
+- **Fix** – the game instance remembers the name it joined under and destroys that session on leaving and before any new join ([`JoinSessionWithId`](code:UChrisGameInstance::JoinSessionWithId)).
+- **Lesson** – whatever name something is created under is the name it must be cleaned up under.
+
+### Cooldown counters ran into negative numbers on the dedicated server
+
+- **Symptom** – ability cooldown counters on the HUD counted below zero, but only against the dedicated server.
+- **Cause** – the gauge asked how long the cooldown effect had left before that effect had replicated to the client, so it worked from a missing duration.
+- **Fix** – the gauge falls back to the ability's configured cooldown length until the replicated effect arrives ([`StartCooldown`](code:UAbilityGauge::StartCooldown)).
+- **Lesson** – in the editor everything arrives instantly. On a real server, UI has to cope with data that hasn't arrived yet.
+
+### Dead players kept holding capture zones
+
+- **Symptom** – a hero or skeleton that died inside a capture zone kept counting towards capturing it.
+- **Cause** – the zone added influence when a character entered and removed it when they left. A character dying inside never left, and a destroyed actor never fires an exit event at all.
+- **Fix** – [`RecalculateCaptureRates`](code:AFlag::RecalculateCaptureRates) rebuilds the capture rates from the current overlaps every tick on the server, skipping dead characters and dropping destroyed ones.
+- **Lesson** – keeping a running total from enter and exit events breaks when an exit never comes. Recalculating from the current state can't drift.
 
 ## Optimisations
 
-TODO: before/after, with numbers where possible.
+- **Local cues for hit effects** – the hit notify runs on every machine, so each plays its own sparks and no cue is sent for each hit.
+- **Projectiles replicate three values** – direction, speed and team, once, instead of a position every frame.
+- **Cosmetics skipped on the server** – VFX, sounds and the low-health effects return early on a dedicated server or only start on the local player's machine.
+- **No multicasts** – everything every player sees already travels as state, a replicated montage or a cue, so nothing is sent twice.
+
+I haven't measured network traffic yet, so there are no numbers here. A Networking Insights trace of a practice match is the next step, then these, measured before and after: capture time written into the match stats once a second instead of every frame; `ForceNetUpdate()` on the PlayerState instead of checking it 100 times a second; owner-only attributes; and the Mixed and Minimal GAS replication modes.
 
 ## What I'd do differently
 
-TODO: honest self-critique and planned refactors.
+- **Accept intent, never results** – `Server_SendGameplayEventToSelf` takes any tag and any event payload, and its validation accepts everything, so a modified client could send a damage event listing every enemy. It should accept only the known input tags, with no payload, or be replaced by GAS's own replicated input.
+- **Put the match phase and round end time on the Game State** – phase changes arrive as Client RPCs, so a player who reconnects mid-round gets no timer and no input until the next round. A replicated phase and end time, with each client working out the time left from the server's clock, would fix it.
+- **Send private attributes only to their owner** – every attribute goes to every client, including souls, upgrade points and proc counters. Owner-only replication would cut traffic and stop a modified client reading them.
+- **Use the right GAS replication modes** – Mixed for heroes and Minimal for skeletons, instead of sending every effect to everyone.
+- **Make the countdown tick local** – a reliable RPC every second for a number the client could count itself.
+- **Check where the server's sword is** – a character mesh only refreshes its bones on the server when it's drawn, and a dedicated server never draws. Sweeps may be starting from a sword that never moves on the server; I'm testing this before switching the meshes to always refresh their bones.
+- **Measure before optimising** – I made the optimisations above by reasoning, not measurement. I'd record a networking trace first next time.

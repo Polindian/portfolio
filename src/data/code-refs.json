@@ -506,6 +506,11 @@
       "start": 161,
       "end": 234
     },
+    "ALobbyGameMode::PreLogin": {
+      "path": "Source/AnimationTesting/Private/Framework/LobbyGameMode.cpp",
+      "start": 15,
+      "end": 26
+    },
     "ALobbyPlayerController::Server_RequestSlotSelectionChange_Implementation": {
       "path": "Source/AnimationTesting/Private/Player/LobbyPlayerController.cpp",
       "start": 14,
@@ -605,6 +610,11 @@
       "path": "Source/AnimationTesting/Private/Weapon/AN_SwordPhase.cpp",
       "start": 7,
       "end": 28
+    },
+    "UAbilityGauge::StartCooldown": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 128,
+      "end": 146
     },
     "UBTService_CheckCombatMode::CheckForAoEDanger": {
       "path": "Source/AnimationTesting/Private/AI/BTService_CheckCombatMode.cpp",
@@ -716,6 +726,41 @@
       "start": 306,
       "end": 314
     },
+    "UChrisGameInstance::CreateSession": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 665,
+      "end": 693
+    },
+    "UChrisGameInstance::FindCreateSessionCompleted": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 488,
+      "end": 497
+    },
+    "UChrisGameInstance::JoinSessionCompleted": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 539,
+      "end": 587
+    },
+    "UChrisGameInstance::JoinSessionWithId": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 226,
+      "end": 264
+    },
+    "UChrisGameInstance::JoinSessionWithSearchResult": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 500,
+      "end": 537
+    },
+    "UChrisGameInstance::RequestCreateAndJoinSession": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 148,
+      "end": 190
+    },
+    "UChrisGameInstance::SetSessionJoinable": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 630,
+      "end": 651
+    },
     "UChrisGameInstance::StartMatch": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 19,
@@ -745,6 +790,16 @@
       "path": "Source/AnimationTesting/Private/Network/ChrisNetStatics.cpp",
       "start": 55,
       "end": 58
+    },
+    "UChrisNetStatics::GetTestingURL": {
+      "path": "Source/AnimationTesting/Private/Network/ChrisNetStatics.cpp",
+      "start": 136,
+      "end": 141
+    },
+    "UChrisNetStatics::ReplacePort": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 574,
+      "end": 587
     },
     "UFlagCaptureGaugeWidget::NativeTick": {
       "path": "Source/AnimationTesting/Private/Widgets/FlagCaptureGaugeWidget.cpp",
@@ -995,6 +1050,11 @@
       "path": "Source/AnimationTesting/Private/GAS/MMC_LightAttackBuffDamage.cpp",
       "start": 27,
       "end": 47
+    },
+    "UMatchStatsWidget::HandleMatchStatsUpdated": {
+      "path": "Source/AnimationTesting/Private/Widgets/MatchStatsWidget.cpp",
+      "start": 126,
+      "end": 129
     },
     "UOverheadStatsGauge::ConfigureTeamColor": {
       "path": "Source/AnimationTesting/Private/Widgets/OverheadStatsGauge.cpp",
