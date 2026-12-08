@@ -21,6 +21,11 @@
       "start": 16,
       "end": 292
     },
+    "AChrisCharacter::AChrisCharacter": {
+      "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
+      "start": 29,
+      "end": 52
+    },
     "AChrisCharacter::ApplyDissolveMaterial": {
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
       "start": 615,
@@ -100,6 +105,11 @@
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
       "start": 54,
       "end": 58
+    },
+    "AChrisCharacter::Server_SendGameplayEventToSelf_Implementation": {
+      "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
+      "start": 125,
+      "end": 128
     },
     "AChrisCharacter::SetGenericTeamId": {
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
@@ -761,10 +771,20 @@
       "start": 136,
       "end": 177
     },
+    "UGAP_Dead::UGAP_Dead": {
+      "path": "Source/AnimationTesting/Private/GAS/GAP_Dead.cpp",
+      "start": 14,
+      "end": 24
+    },
     "UGAP_Launched::ActivateAbility": {
       "path": "Source/AnimationTesting/Private/GAS/GAP_Launched.cpp",
       "start": 19,
       "end": 32
+    },
+    "UGAP_Launched::UGAP_Launched": {
+      "path": "Source/AnimationTesting/Private/GAS/GAP_Launched.cpp",
+      "start": 8,
+      "end": 17
     },
     "UGA_BlindBomb::ActivateAbility": {
       "path": "Source/AnimationTesting/Private/GAS/GA_BlindBomb.cpp",

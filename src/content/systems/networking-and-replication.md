@@ -209,19 +209,72 @@ The numbers match the diagram.
 
 ### GAS over the network
 
-<div class="placeholder">GIF / screenshot: GAS over the network</div>
+<figure class="diagram">
+  <a href="../../diagrams/net-gas.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/net-gas.svg" alt="GAS over the network in fourteen numbered steps. Predict on your own PC: 1, HandleAbilityInput calls AbilityLocalInputPressed to find the bound ability; 2, CanActivateAbility checks blocking tags, mana and cooldown locally; 3, K2_CommitAbility spends the mana and starts the cooldown straight away under a prediction key; 4, HasAuthorityOrPredictionKey lets the montage and combo listener start instantly. The server's real run: 5, the activation request arrives with the prediction key about half a ping later; 6, the server checks and pays again with its own values; 7, damage, rewards and pushes only happen behind K2_HasAuthority; 8, if the server agrees nothing changes, and if it rejects, the ability ends and the predicted cost and cooldown are undone. Presses while an ability is running: 9, the client sends the input event to its own predicted ability; 10, Server_SendGameplayEventToSelf sends it to the server's copy, which deals the damage; 11, its validation accepts any tag and any target data, so the fix is input tags only with no data. Server-only and cosmetic: 12, GAP_Dead and GAP_Launched are server-only because only the server sends the events that start them; 13, hit sparks use local gameplay cues because every machine plays the montage; 14, the replication mode is the default Full, and Mixed for heroes and Minimal for skeletons would send less. The table below lists every function." /></a>
+  <figcaption>The owning client predicts its own ability straight away; the server runs it again for real, owns every result, and rolls the client back if it disagrees.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: replication mode and prediction for abilities and effects.
+Abilities feel instant at any ping because the player's own machine predicts them: the montage starts, the mana drops and the cooldown begins the moment the key is pressed. The server runs the same ability a moment later with its own values, and only the server applies damage, rewards and pushes. If the server disagrees, the client's prediction is undone. Passive reactions like dying and being launched run only on the server, and cosmetic hit sparks are played locally on every machine instead of being sent over the network.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Runs on |
+|---|---|---|---|
+| 1 | Press | [`HandleAbilityInput`](code:AChrisPlayerCharacter::HandleAbilityInput) → `AbilityLocalInputPressed(InputID)` | Owning client |
+| 2 | Can I? | `CanActivateAbility`: blocking tags, cost, cooldown | Owning client |
+| 3 | Pay, predicted | [`ActivateAbility`](code:UStabAbility::ActivateAbility) → `K2_CommitAbility` under a prediction key | Owning client |
+| 4 | Play now | `HasAuthorityOrPredictionKey` → `PlayMontageAndWait`, `WaitGameplayEvent` | Owning client and server |
+| 5 | Request arrives | GAS sends the activation with its prediction key | Server |
+| 6 | Check and pay again | `CanActivateAbility` → `ActivateAbility` → `K2_CommitAbility` with the server's values | Server |
+| 7 | Results | `K2_HasAuthority()` around damage in [`StartCombo`](code:UStabAbility::StartCombo) | Server |
+| 8 | Agree or roll back | Accepted: nothing changes. Rejected: the ability ends and the predicted cost and cooldown are removed | Owning client |
+| 9 | Tell my copy | `SendGameplayEventToActor` → the predicted ability's `WaitGameplayEvent` | Owning client |
+| 10 | Tell the server's copy | [`Server_SendGameplayEventToSelf`](code:AChrisCharacter::Server_SendGameplayEventToSelf_Implementation) → `SendGameplayEventToActor` | Owning client → server |
+| 11 | The hole | `_Validate` returns `true` for any tag and any event data | Server |
+| 12 | Server-only passives | [`UGAP_Dead`](code:UGAP_Dead::UGAP_Dead), [`UGAP_Launched`](code:UGAP_Launched::UGAP_Launched) → `NetExecutionPolicy = ServerOnly` | Server |
+| 13 | Local cues | [`SendLocalGameplayCue`](code:UAN_SendTargetGroup::SendLocalGameplayCue) → the cue manager's `HandleGameplayCue` | Every client |
+| 14 | Replication mode | No `SetReplicationMode` in [`AChrisCharacter`](code:AChrisCharacter::AChrisCharacter), so the default, Full | Server |
 
 #### How it works
 
-TODO
+**Predicting on the player's machine** – pressing a key calls `AbilityLocalInputPressed`, which finds the ability bound to that input. GAS first asks `CanActivateAbility`: is the player blocked by a tag like stun, and do they have the mana and no cooldown? If so, the ability starts on the player's own machine without waiting. `CommitAbility` then pays for it: it applies the mana cost and starts the cooldown, but on the client both are predictions, tagged with a prediction key, so the bar drops and the cooldown icon starts immediately.
+
+**Why the server checks again** – the client's checks only decide whether it's worth predicting. The server never takes the client's word for anything, so when the activation request arrives it runs `CanActivateAbility` and `CommitAbility` again with its own mana, tags and cooldowns. The two can disagree: the player may have been stunned on the server a moment before their press arrived. Checking before paying also matters on its own, because an ability can commit some time after it starts and the cost or cooldown may have changed in between.
+
+**Agree or roll back** – if the server agrees, nothing visible happens, because the player has been attacking all along. If it rejects the activation, it tells the client which prediction key failed, and everything predicted under that key is removed: the ability ends, and the mana and cooldown go back. Honest players rarely see this, because their client ran the same checks first.
+
+**`HasAuthorityOrPredictionKey`** – inside the ability, this asks: "am I the server, or the client that predicted this activation?" Both pass, so both start the montage and the combo listener. Using `HasAuthority()` alone would make the player's own attack wait a full round trip for the server's montage to replicate back.
+
+**Both sides change the walk speed** – attacks slow the hero down by setting `MaxWalkSpeed`, and the ability does it on both machines. Character movement is predicted too: the client moves with its own speed and sends its moves, and the server replays them with its speed and compares. If only the server changed the speed, the two positions would drift apart and the server would correct the client, which the player sees as rubber-banding. Lag on its own doesn't cause that; the moves carry timestamps, so they're replayed in step. A difference in the rules each side uses does. The speed-override tag added alongside it is a loose tag that doesn't replicate, which is fine: only the two machines running the ability need it, and other players see the slowdown through the hero's replicated position.
+
+**Presses during an ability** – the first press of an attack goes through the normal input path. Further presses while it's running, which advance a combo or keep shooting, are sent as gameplay events: once to the player's own copy, so the predicted combo continues instantly, and once to the server's copy through `Server_SendGameplayEventToSelf`, because the server's ability is waiting for the same event before it deals the combo damage. Without the first, the combo would lag by a round trip; without the second, the server's ability would never continue and the combo would deal no damage.
+
+**The hole in that RPC** – `Server_SendGameplayEventToSelf` accepts a tag and a full event payload from the client, and its validation accepts everything. The payload can carry target data, a list of hit actors. A modified client could send the stab's damage event with every enemy in the list, and the server would damage them all. The fix is to accept only the known input tags and no payload: a client should only ever tell the server what it wants to do, never what happened.
+
+**Server-only passives** – dying and being launched are abilities with the `ServerOnly` execution policy. Only the server sends the events that start them (the dead event from the health check, the push event from server-side damage), so a client copy would never start anyway, and everything they do (rewards, match stats, launching) is server work whose results replicate.
+
+**Gameplay cues: cosmetic feedback** – a gameplay cue is GAS's way of playing cosmetic feedback like particles, sounds and camera shake, named by a tag such as `GameplayCue.blinded`. Gameplay logic never depends on a cue, and a dedicated server doesn't play them. A cue can be replicated, sent from the server to everyone through the ability system component, or played locally on one machine through the cue manager. The sword's hit sparks are local: the hit-detection notify runs on every machine playing the attack, because GAS replicates the montage, so each machine detects its own hit and sparks it without any network message. Very occasionally that means a spark for a hit the server decided missed, which is acceptable for something cosmetic.
+
+**How much the ability system sends** – GAS has three replication modes. Full sends every gameplay effect to every client. Mixed sends effects only to their owner and tags and cues to everyone, which is Epic's recommendation for player-controlled characters. Minimal sends no effects at all, only tags and cues, which suits AI. The game uses the default, Full, so every buff, potion and cooldown effect on every hero and skeleton reaches every client.
+
+**Links to other sections**
+
+- **Ownership & relevancy** – the hero owns its ability system, which is what lets its client predict.
+- **[GAS foundations](../gas-and-combat/#gas-foundations)** – input IDs, granting abilities, and the ability list that replicates to the client.
+- **[Melee combos & hit detection](../gas-and-combat/#melee-combos--hit-detection)** – what the server does with each combo event and hit.
+- **[Death, stun, knockback & rewards](../gas-and-combat/#death-stun-knockback--rewards)** – the two server-only passives in full.
+- **Testing setup** (next) – checking prediction and rollback under simulated lag.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Predict the player's own actions, decide everything else on the server** – an attack that waits a round trip feels broken, but its results affect other players, so only the start of an ability is predicted and every result stays on the server.
+- **Server-only for reactions** – dying and being launched happen to a player, not because of their input, so nothing needs predicting and nothing should be decided by the client.
+- **Local cues for hit sparks** – every machine already knows about the swing, so sending sparks over the network would only repeat what each machine can work out. It was a measurable saving on busy fights.
+- **Known gaps** – the gameplay-event RPC trusts its payload, and the replication mode is the default. Both are on my list (see What I'd do differently).
 
 ### Testing setup
 
