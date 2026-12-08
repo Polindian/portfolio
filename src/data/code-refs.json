@@ -6,6 +6,11 @@
       "start": 201,
       "end": 221
     },
+    "AChrisAIController::OnPossess": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 41,
+      "end": 90
+    },
     "AChrisAIController::PawnStunTagUpdated": {
       "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
       "start": 273,
@@ -401,6 +406,11 @@
       "start": 89,
       "end": 92
     },
+    "AChrisPlayerState::AChrisPlayerState": {
+      "path": "Source/AnimationTesting/Private/Player/ChrisPlayerState.cpp",
+      "start": 12,
+      "end": 16
+    },
     "AChrisPlayerState::CopyProperties": {
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerState.cpp",
       "start": 39,
@@ -425,6 +435,11 @@
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerState.cpp",
       "start": 82,
       "end": 97
+    },
+    "AFlag::AFlag": {
+      "path": "Source/AnimationTesting/Private/Framework/Flag.cpp",
+      "start": 17,
+      "end": 31
     },
     "AFlag::ApplyBannerState": {
       "path": "Source/AnimationTesting/Private/Framework/Flag.cpp",

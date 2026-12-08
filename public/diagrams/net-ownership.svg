@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 992" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="Ownership and relevancy in fourteen numbered steps. Possession sets the owner: 1, the engine's RestartPlayer asks GetDefaultPawnClassForController for the hero the player picked; 2, SpawnDefaultPawnFor sets the team and start spot and spawns it; 3, Possess calls PossessedBy, which sets the hero's owner to the player controller; 4, ownership chains from the inventory component to the hero, the player controller and the player's connection, while skeletons are owned by server-only AI controllers. One connection only: 5, Server_Purchase is accepted only from the connection that owns the inventory; 6, Client_ItemAdded is sent down the same chain to that one player; 7, actors with no player owner, like the flag and skeletons, can't receive Server RPCs from clients. Who receives what: 8, the flag is always relevant, so every client gets it however far away; 9, its capture maths run only on the server; 10, the PlayerState is checked up to 100 times a second instead of the default once. The projectile: 11, it spawns with the hero as owner and always spawns; 12, it aims along the owner's camera; 13, it replicates only direction, speed and team, with the start position sent in the spawn; 14, every machine moves it itself and only server hits count.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Server</text>
+<rect x="222" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="244" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Owning client</text>
+<rect x="422" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="444" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Every client</text>
+<rect x="10" y="38" width="1080" height="170" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">POSSESSION SETS THE OWNER</text>
+<rect x="28" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Need a hero</text>
+<text x="42" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">RestartPlayer (engine)</text>
+<text x="42" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetDefaultPawnClass</text>
+<text x="42" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  ForController</text>
+<text x="42" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">→ the hero you picked</text>
+<rect x="294" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Spawn</text>
+<text x="308" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SpawnDefaultPawnFor</text>
+<text x="308" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">team ID, team start</text>
+<text x="308" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">spot, then spawn</text>
+<rect x="560" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Possess</text>
+<text x="574" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Possess → PossessedBy</text>
+<text x="574" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetOwner(controller)</text>
+<text x="574" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the hero now belongs</text>
+<text x="574" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">to your controller</text>
+<rect x="826" y="72" width="246" height="124" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="842" cy="92" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="842" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Owning connection</text>
+<text x="840" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">component → hero →</text>
+<text x="840" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">player controller →</text>
+<text x="840" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">your connection</text>
+<text x="840" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">skeletons: AI, no client</text>
+<path d="M276 134 L290 134" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 134 L556 134" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 134 L822 134" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="232" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="256" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">ONE CONNECTION ONLY</text>
+<rect x="28" y="266" width="324" height="104" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="286" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="290" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="291" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Server RPC accepted</text>
+<text x="42" y="314" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Server_Purchase</text>
+<text x="42" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">only from the connection that</text>
+<text x="42" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">owns the inventory component</text>
+<rect x="388" y="266" width="324" height="104" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="404" cy="286" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="404" y="290" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="422" y="291" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Client RPC delivered</text>
+<text x="402" y="314" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Client_ItemAdded</text>
+<text x="402" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">sent down the same chain to</text>
+<text x="402" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">that one player; the rest get nothing</text>
+<rect x="748" y="266" width="324" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="764" cy="286" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="764" y="290" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="782" y="291" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">No owner, no RPCs</text>
+<text x="762" y="314" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the flag and skeletons have no</text>
+<text x="762" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">player owner, so no client can</text>
+<text x="762" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">call their Server RPCs</text>
+<rect x="10" y="406" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="430" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">WHO RECEIVES WHAT, AND HOW OFTEN</text>
+<rect x="28" y="440" width="324" height="104" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="460" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="464" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="62" y="465" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Always relevant</text>
+<text x="42" y="488" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AFlag: bAlwaysRelevant = true</text>
+<text x="42" y="506" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">every client gets the flag, however</text>
+<text x="42" y="524" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">far away, so the HUD never freezes</text>
+<rect x="388" y="440" width="324" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="404" cy="460" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="404" y="464" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">9</text>
+<text x="422" y="465" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Rules on the server</text>
+<text x="402" y="488" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Flag Tick: if (!HasAuthority()) return</text>
+<text x="402" y="506" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">one capture result for everyone;</text>
+<text x="402" y="524" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">clients only read the result</text>
+<rect x="748" y="440" width="324" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="764" cy="460" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="764" y="464" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">10</text>
+<text x="782" y="465" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Update frequency</text>
+<text x="762" y="488" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetNetUpdateFrequency(100.f)</text>
+<text x="762" y="506" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">PlayerState checked up to 100</text>
+<text x="762" y="524" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">times a second (default: 1)</text>
+<rect x="10" y="580" width="1080" height="170" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="604" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">THE PROJECTILE · REPLICATE THE START, NOT EVERY FRAME</text>
+<rect x="28" y="614" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="634" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="638" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">11</text>
+<text x="62" y="639" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Spawn with an owner</text>
+<text x="42" y="662" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SpawnParams.Owner = hero</text>
+<text x="42" y="680" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">AlwaysSpawn, so a shot</text>
+<text x="42" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">never fails inside</text>
+<text x="42" y="716" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the shooter's capsule</text>
+<rect x="294" y="614" width="246" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="634" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="638" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">12</text>
+<text x="328" y="639" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Aim</text>
+<text x="308" y="662" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetOwner()-></text>
+<text x="308" y="680" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  GetActorEyesViewPoint</text>
+<text x="308" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the camera's direction,</text>
+<text x="308" y="716" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">not the body's</text>
+<rect x="560" y="614" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="634" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="638" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">13</text>
+<text x="594" y="639" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Send three values</text>
+<text x="574" y="662" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">MoveDirection</text>
+<text x="574" y="680" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ProjectileSpeed · TeamId</text>
+<text x="574" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">start position travels</text>
+<text x="574" y="716" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">with the spawn itself</text>
+<rect x="826" y="614" width="246" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="634" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="638" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">14</text>
+<text x="860" y="639" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Every machine moves it</text>
+<text x="840" y="662" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Tick: location +=</text>
+<text x="840" y="680" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  direction × speed × dt</text>
+<text x="840" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">no position updates;</text>
+<text x="840" y="716" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">only server hits count</text>
+<path d="M276 676 L290 676" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M542 676 L556 676" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M808 676 L822 676" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="774" width="1080" height="140" rx="12" fill="rgba(255,255,255,0.015)" stroke="#b08cff" stroke-opacity="0.5"/>
+<text x="28" y="798" font-size="12.5" fill="#b08cff" font-weight="700" text-anchor="start">WHY IT MATTERS</text>
+<rect x="28" y="808" width="512" height="94" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="42" y="833" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Ownership</text>
+<text x="42" y="856" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">decides who may call a Server RPC on an actor</text>
+<text x="42" y="874" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">and which single player a Client RPC reaches</text>
+<rect x="560" y="808" width="512" height="94" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="574" y="833" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Relevancy and frequency</text>
+<text x="574" y="856" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">decide which clients receive an actor at all</text>
+<text x="574" y="874" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">and how often the server checks it for changes</text>
+<rect x="10" y="938" width="1080" height="42" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="962" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">LINKS · Authority and properties vs RPCs come in; GAS over the network follows</text>
+</svg>

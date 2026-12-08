@@ -146,19 +146,66 @@ The numbers match the diagram.
 
 ### Ownership & relevancy
 
-<div class="placeholder">GIF / screenshot: Ownership & relevancy</div>
+<figure class="diagram">
+  <a href="../../diagrams/net-ownership.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/net-ownership.svg" alt="Ownership and relevancy in fourteen numbered steps. Possession sets the owner: 1, the engine's RestartPlayer asks GetDefaultPawnClassForController for the hero the player picked; 2, SpawnDefaultPawnFor sets the team and start spot and spawns it; 3, Possess calls PossessedBy, which sets the hero's owner to the player controller; 4, ownership chains from the inventory component to the hero, the player controller and the player's connection, while skeletons are owned by server-only AI controllers. One connection only: 5, Server_Purchase is accepted only from the connection that owns the inventory; 6, Client_ItemAdded is sent down the same chain to that one player; 7, actors with no player owner, like the flag and skeletons, can't receive Server RPCs from clients. Who receives what: 8, the flag is always relevant, so every client gets it however far away; 9, its capture maths run only on the server; 10, the PlayerState is checked up to 100 times a second instead of the default once. The projectile: 11, it spawns with the hero as owner and always spawns; 12, it aims along the owner's camera; 13, it replicates only direction, speed and team, with the start position sent in the spawn; 14, every machine moves it itself and only server hits count. The table below lists every function." /></a>
+  <figcaption>Possession makes each hero belong to one player's connection; relevancy and update frequency decide who receives an actor and how often.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: who owns which actors and why it matters for RPCs.
+Every actor has an owner, and ownership decides two things: which player may call a Server RPC on it, and which single player a Client RPC reaches. A hero belongs to the player controlling it from the moment it's possessed, so only that player can buy with its inventory. Separately, relevancy and update frequency decide which clients receive an actor at all and how often the server checks it for changes: the flag reaches everyone wherever they stand, and the projectile sends only where it started and which way it's going.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Runs on |
+|---|---|---|---|
+| 1 | Need a hero | Engine `RestartPlayer` → [`GetDefaultPawnClassForController`](code:AChrisGameMode::GetDefaultPawnClassForController_Implementation) → the hero picked in hero select | Server |
+| 2 | Spawn | [`SpawnDefaultPawnFor`](code:AChrisGameMode::SpawnDefaultPawnFor_Implementation) → team ID, `FindNextStartSpotForTeam`, spawn | Server |
+| 3 | Possess | Engine `Possess` → `APawn::PossessedBy` → `SetOwner(controller)` → [`OnPossess`](code:AChrisPlayerController::OnPossess), [`PossessedBy`](code:AChrisCharacter::PossessedBy) | Server |
+| 4 | Owning connection | Inventory component → hero → player controller → that player's connection | Server |
+| 5 | Server RPC accepted | [`Server_Purchase`](code:UInventoryComponent::Server_Purchase_Implementation), only from the owning connection | Owning client → server |
+| 6 | Client RPC delivered | [`Client_ItemAdded`](code:UInventoryComponent::Client_ItemAdded_Implementation), only to the owning connection | Server → owning client |
+| 7 | No owner, no RPCs | The flag and skeletons have no player owner; skeletons are owned by [server-only AI controllers](code:AChrisAIController::OnPossess) | Server |
+| 8 | Always relevant | [`AFlag`](code:AFlag::AFlag) sets `bAlwaysRelevant = true` | Every client |
+| 9 | Rules on the server | [`AFlag::Tick`](code:AFlag::Tick) returns unless `HasAuthority()` | Server |
+| 10 | Update frequency | [`AChrisPlayerState`](code:AChrisPlayerState::AChrisPlayerState) → `SetNetUpdateFrequency(100.f)` | Server |
+| 11 | Spawn with an owner | [`UGA_Shoot::ShootProjectile`](code:UGA_Shoot::ShootProjectile) → `SpawnParams.Owner = hero`, `AlwaysSpawn` | Server |
+| 12 | Aim | [`AProjectileActor::ShootProjectile`](code:AProjectileActor::ShootProjectile) → `GetOwner()->GetActorEyesViewPoint` | Server |
+| 13 | Send three values | `MoveDirection`, `ProjectileSpeed`, `TeamId`; the start position travels with the spawn | Every client |
+| 14 | Every machine moves it | [`AProjectileActor::Tick`](code:AProjectileActor::Tick) → `location += direction × speed × DeltaTime` | Every machine |
 
 #### How it works
 
-TODO
+**Possession creates the ownership chain** – when a player needs a hero, the engine's `RestartPlayer` asks the Game Mode which hero class to spawn (the one picked in hero select) and where (the team's next start spot), spawns it, and calls `Possess`. Inside the engine's `APawn::PossessedBy`, the hero's owner is set to the player controller. From then on, Unreal can follow owners upwards from anything on the hero: the inventory component belongs to the hero, the hero to the player controller, and the player controller to that player's network connection. Skeletons are possessed the same way by an AI controller, which exists only on the server, so no player owns them.
+
+**What ownership controls** – when a Server RPC arrives, the server only runs it if it came from the connection at the end of that chain, so one player can never buy with another player's inventory. A Client RPC goes the other way: the server follows the same chain and sends it to that one connection, so `Client_ItemAdded` reaches the buyer and nobody else. Actors with no player owner, like the flag, can't be called into from clients at all.
+
+**The inventory component doesn't need to replicate** – a component created in its actor's constructor can send and receive RPCs as long as its actor replicates, because both sides can find it by name. The inventory has no replicated properties, only RPCs, so it isn't set to replicate. The sword component is, because it has a replicated property.
+
+**Relevancy: who receives an actor** – the server only sends an actor to clients it considers relevant, mostly decided by distance. A player far from a flag would stop receiving its updates and see a frozen capture bar. `bAlwaysRelevant` sends the flag to every client wherever they are, which suits an objective that every HUD shows.
+
+**One capture result for everyone** – the flag's overlap sphere fires on clients too, but its `Tick` does nothing unless it's the server's copy. Clients see overlaps at slightly different moments, so if each counted capture time they'd disagree; the server's numbers are replicated to everyone instead.
+
+**Net update frequency: how often the server checks** – an actor's net update frequency is how many times per second the server checks it for changed properties to send. It only sends when something has changed. A PlayerState defaults to once a second, which would make picks in hero select appear up to a second late, so I raised it to 100. The cost is that the server keeps checking it 100 times a second for the whole match, although the hero selection only changes during hero select. The better version is to leave it low and call `ForceNetUpdate()` right after the selection changes, which sends the actor straight away.
+
+**The projectile replicates its start, not its path** – the projectile is spawned on the server with the shooter as its owner. It aims along `GetActorEyesViewPoint`, which for a player is their camera's direction, so shots go where the crosshair points. A replicated actor's starting position and rotation travel with its spawn message, so only three values are replicated on top: direction, speed and team. Every machine then moves its own copy each frame. A client receives the spawn about one ping late, so its copy starts slightly behind the server's, and its sweeps may look like a hit or a miss a little differently, but only the server's hit applies damage.
+
+**Links to other sections**
+
+- **Authority** – possession is where the server-side and client-side set-up start.
+- **Replicated properties vs RPCs** – the RPCs whose routing ownership decides.
+- **[Ranged & area abilities](../gas-and-combat/#ranged--area-abilities)** – what happens when the projectile hits.
+- **[The capture zones](../gameplay-framework/)** – the flag's capture rules in full.
+- **GAS over the network** (next) – how abilities use the same ownership for prediction.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Ownership through possession, not by hand** – the engine sets the owner when a hero is possessed, so every component on the hero gets the right connection for its RPCs without any extra code.
+- **The flag is always relevant** – the arena is small and the flag drives every player's HUD, so the cost of always sending it is tiny compared with a capture bar that freezes for someone across the map.
+- **The projectile sends three values** – sending its position every update would cost bandwidth for every shot in flight. A straight line at a fixed speed is fully described by where it started, which way it's going and how fast, so every machine can draw it from those.
+- **Raised update frequency, for now** – making hero select feel instant was the priority. `ForceNetUpdate()` on change would keep that and stop the constant checks; it's on my list.
 
 ### GAS over the network
 
