@@ -626,6 +626,11 @@
       "start": 53,
       "end": 132
     },
+    "UBackHintWidget::SynchronizeProperties": {
+      "path": "Source/AnimationTesting/Private/Widgets/BackHintWidget.cpp",
+      "start": 7,
+      "end": 15
+    },
     "UCAssetManager::GetLoadedCharacterDefinitions": {
       "path": "Source/AnimationTesting/Private/Framework/CAssetManager.cpp",
       "start": 49,
@@ -1126,6 +1131,46 @@
       "start": 126,
       "end": 129
     },
+    "UMenuButtonWidget::FocusButton": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 103,
+      "end": 112
+    },
+    "UMenuButtonWidget::HandleClicked": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 79,
+      "end": 92
+    },
+    "UMenuButtonWidget::HandleHovered": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 94,
+      "end": 97
+    },
+    "UMenuButtonWidget::NativeOnAddedToFocusPath": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 114,
+      "end": 134
+    },
+    "UMenuButtonWidget::NativeOnInitialized": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 10,
+      "end": 22
+    },
+    "UMenuButtonWidget::NativeOnRemovedFromFocusPath": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 136,
+      "end": 146
+    },
+    "UMenuButtonWidget::SetButtonSize": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 56,
+      "end": 67
+    },
+    "UMenuButtonWidget::SynchronizeProperties": {
+      "path": "Source/AnimationTesting/Private/Widgets/MenuButtonWidget.cpp",
+      "start": 25,
+      "end": 45
+    },
     "UOverheadStatsGauge::ConfigureTeamColor": {
       "path": "Source/AnimationTesting/Private/Widgets/OverheadStatsGauge.cpp",
       "start": 24,
@@ -1165,6 +1210,16 @@
       "path": "Source/AnimationTesting/Private/Inventory/PA_ShopItem.h",
       "start": 12,
       "end": 60
+    },
+    "USettingsWidget::HandleQualityChosen": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 256,
+      "end": 275
+    },
+    "USettingsWidget::RefreshQualityOptions": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 244,
+      "end": 254
     },
     "UShopWidget::FindSkillIndices": {
       "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
@@ -1330,6 +1385,31 @@
       "path": "Source/AnimationTesting/Private/Widgets/ValueGauge.cpp",
       "start": 157,
       "end": 160
+    },
+    "UVirtualKeyboardWidget::HandleKeyClicked": {
+      "path": "Source/AnimationTesting/Private/Widgets/VirtualKeyboardWidget.cpp",
+      "start": 83,
+      "end": 90
+    },
+    "UVolumeSliderWidget::HandleSliderChanged": {
+      "path": "Source/AnimationTesting/Private/Widgets/VolumeSliderWidget.cpp",
+      "start": 40,
+      "end": 44
+    },
+    "UVolumeSliderWidget::NativeOnKeyDown": {
+      "path": "Source/AnimationTesting/Private/Widgets/VolumeSliderWidget.cpp",
+      "start": 73,
+      "end": 101
+    },
+    "UVolumeSliderWidget::NudgeVolume": {
+      "path": "Source/AnimationTesting/Private/Widgets/VolumeSliderWidget.cpp",
+      "start": 64,
+      "end": 71
+    },
+    "UVolumeSliderWidget::SetVolume": {
+      "path": "Source/AnimationTesting/Private/Widgets/VolumeSliderWidget.cpp",
+      "start": 28,
+      "end": 33
     }
   }
 }

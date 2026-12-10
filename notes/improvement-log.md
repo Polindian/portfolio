@@ -28,6 +28,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - Skeleton death point light: turn it off about 1 s after death, back on when the pooled skeleton is reused.
 - Rename `GE_TestCooldown` / `ability.test.cooldown` to something like `GE_Consumable_SharedCooldown` / `cooldown.consumable`.
 - **Pause the practice arena** when the pause menu opens (see "Practice arena doesn't pause" under UI).
+- **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
 - Combined mock: gameplay framework + combat & GAS (score 0–10 each, review at the end).
@@ -262,4 +263,17 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - Tick **Trigger when Paused** on the `ToggleGameplayMenuAction` Input Action, or the key that closes the menu won't fire while paused.
 - `UGameplayMenu::FocusDefaultButton` uses `SetTimerForNextTick` on the world timer manager. World timers stop while the game is paused, so the default focus may never arrive. Pause after the focus is set, or focus without a world timer. The leave-practice confirmation (`OpenGeneralMenu` also defers its focus with a world timer) needs the same check.
 - Test: open the menu in practice, check skeletons freeze, controller focus lands on Return to Arena, the leave confirmation still works, and closing resumes everything.
+
+## UI: Slider Right only navigates at full volume
+
+**Found:** 10 Dec 2026, UI page part 2.
+
+**What happens:** in `UVolumeSliderWidget::NativeOnKeyDown`, Right raises the volume by `KeyStep` (0.05) and returns `Handled`, so it only passes on as navigation once the volume is already 100%. `USettingsWidget::WireVolumeSliderNavigation` sets Right on all three sliders to go to `Option_Low`, so a controller player on a slider below 100% can't reach the quality options with Right; they have to press Down from the SFX slider (also wired to `Option_Low`). Left at 0% is always swallowed, which is fine because Left has nowhere to go.
+
+**The comment is out of date:** it says that without the early `Unhandled` "the quality options are unreachable", but the Down rule from `Row_SFX` was added later and is now the main route.
+
+**Options:**
+- Keep it, and rely on Down from SFX as the normal route.
+- Or remove the Right rules from the sliders so Right only ever changes volume, which is more predictable: at 100% a jump to the quality options can surprise a player who is just holding Right.
+- Update the comment either way.
 

@@ -110,19 +110,117 @@ The clear is what makes each pop-up single-use. Without it, closing a "join fail
 
 ### Reusable widgets
 
-<div class="placeholder">GIF / screenshot: Reusable widgets</div>
+<figure class="diagram">
+  <a href="../../diagrams/ui-widgets.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-widgets.svg" alt="Reusable widgets in fourteen numbered steps. The menu button: 1, meta BindWidget links the C++ variables MainButton, ButtonText, ButtonRetainer and RootSizeBox to widgets of the same name in the Blueprint, and a missing or misnamed one is a Blueprint compile error; 2, EditAnywhere gives every placed button its own label, width, height, font, glow material and sounds in the Details panel; 3, SynchronizeProperties runs in the editor too, applying the label, font and SizeBox size so the Designer preview is accurate; 4, NativeOnInitialized binds the click and hover events once per widget, not every time it is shown. One highlight for every device: 5, a mouse hover calls FocusButton(true), so the mouse only moves the focus; 6, the stick or arrow keys move focus through Slate; 7, when a page opens, code calls FocusButton() with no sound, leaving a note to skip the next focus sound; 8, NativeOnAddedToFocusPath plays the hover sound unless the note says skip and turns the glow on, and NativeOnRemovedFromFocusPath turns it off. The click: 9, HandleClicked plays the click sound first, while the button still exists; 10, then broadcasts OnMenuButtonClicked and the label version, which lets every virtual keyboard key share one handler. Settings rows: 11, SetVolume shows the saved value without broadcasting; 12, when the player moves the slider, NudgeVolume or HandleSliderChanged broadcasts OnVolumeChanged and settings saves it; 13, at full volume Right returns Unhandled so focus moves to the quality options; 14, a quality row only broadcasts its level, and the settings widget saves it and sets the tick on all three rows." /></a>
+  <figcaption>One C++ menu button is placed everywhere; mouse, keyboard and controller all highlight it through focus; settings rows separate showing a value from changing it.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: MenuButtonWidget, BackHintWidget and why C++ base classes.
+Every button in the menus, the pause menu, pop-ups and the virtual keyboard is the same widget: `UMenuButtonWidget`. I place it in the Designer, type its label, set its size and sounds, and it looks right straight away. It highlights the same way whether you use a mouse, a keyboard or a controller, plays a sound when you point at it and another when you press it, and tells whoever is listening that it was pressed. The settings screen adds two more reusable rows: a volume slider and a quality option that works like a radio button. There's also a back hint ("Backspace or B: TO RETURN"), which is purely visual.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Link to the Blueprint | `meta = (BindWidget)` on `MainButton`, `ButtonText`, `ButtonRetainer`, `RootSizeBox` | Menu button |
+| 2 | Own settings per button | `EditAnywhere` label, width, height, font, glow material, hover and click sound tags | Menu button |
+| 3 | Live in the Designer | [`SynchronizeProperties`](code:UMenuButtonWidget::SynchronizeProperties): set the text and font, set the SizeBox width and height overrides | Menu button (editor and game) |
+| 4 | Wire it once | [`NativeOnInitialized`](code:UMenuButtonWidget::NativeOnInitialized): `OnClicked`, `OnHovered`, `OnUnhovered` → `AddDynamic` | Menu button |
+| 5 | Mouse hovers | [`HandleHovered`](code:UMenuButtonWidget::HandleHovered) → `FocusButton(true)` | Menu button |
+| 6 | Stick or arrow keys | Slate moves focus to the next button by itself | Engine |
+| 7 | Page opens | Page code → [`FocusButton()`](code:UMenuButtonWidget::FocusButton), sound off | Main menu, overlays |
+| 8 | Focus arrives | [`NativeOnAddedToFocusPath`](code:UMenuButtonWidget::NativeOnAddedToFocusPath): sound unless skipped, glow on; [`NativeOnRemovedFromFocusPath`](code:UMenuButtonWidget::NativeOnRemovedFromFocusPath): glow off | Menu button |
+| 9 | Sound first | [`HandleClicked`](code:UMenuButtonWidget::HandleClicked) → `Play2D(ClickedSoundTag)` | Menu button |
+| 10 | Then broadcast | `OnMenuButtonClicked.Broadcast()`, then `OnMenuButtonClickedWithLabel.Broadcast(ButtonLabel)` | Menu button → listeners |
+| 11 | Show the saved value | Settings opens → [`SetVolume`](code:UVolumeSliderWidget::SetVolume), no broadcast | Volume slider |
+| 12 | The player changes it | [`NudgeVolume`](code:UVolumeSliderWidget::NudgeVolume) (keys) or [`HandleSliderChanged`](code:UVolumeSliderWidget::HandleSliderChanged) (mouse) → `OnVolumeChanged.Broadcast` → settings saves and applies it | Volume slider → settings |
+| 13 | Right at full volume | [`NativeOnKeyDown`](code:UVolumeSliderWidget::NativeOnKeyDown) returns `FReply::Unhandled()` | Volume slider |
+| 14 | Settings owns the tick | Row → `OnQualityOptionChosen.Broadcast(QualityLevel)` → [`HandleQualityChosen`](code:USettingsWidget::HandleQualityChosen): save, then `SetChosen` on all three rows | Quality option → settings |
 
 #### How it works
 
-TODO
+**A C++ class with a Blueprint on top** – the logic lives in C++ (`UMenuButtonWidget`) and the look lives in a Widget Blueprint made from it. C++ says "I need a button, a text and a size box"; the Blueprint is where I actually draw them. Every menu button in the game is a copy of that one Blueprint, so fixing or improving the button fixes every button at once.
+
+**BindWidget: the C++ and the Blueprint agree on names** – `UPROPERTY(meta = (BindWidget)) UButton* MainButton;` means "the Blueprint must contain a button called `MainButton`, and this pointer is it". If the Blueprint is missing that widget, or it's named or typed differently, the Blueprint won't compile. That's what I want: the mistake shows up in the editor, not as a crash in the middle of a match.
+
+**Each button has its own settings** – `EditAnywhere` puts the label, width, height, font, glow material and sounds in the Details panel of **each button I place**. So the "SETTINGS" button and the "EXIT" button share all their code but can be different sizes, with different text and sounds.
+
+**Seeing the result in the Designer** – `SynchronizeProperties` is a function Unreal calls in the editor as well as in the game, whenever a property changes. Mine copies the label and font onto the text, and the width and height onto the SizeBox. Without it, every button in the Designer would show the Blueprint's placeholder text and size until I pressed Play.
+
+**Why the size goes on the inner SizeBox** – a SizeBox with a width override **always** uses that width, whatever space its parent gives it. When I first tried to resize buttons by changing their slot on the page, nothing happened, because the SizeBox inside the button kept winning. So instead of fighting the override, the button drives it: `ButtonWidth` and `ButtonHeight` become the SizeBox's overrides. [`SetButtonSize`](code:UMenuButtonWidget::SetButtonSize) does the same at runtime.
+
+**Wire the click once: created is not the same as shown** – a widget is **created once**, but it can be **added to the screen many times**. Settings is the clearest example:
+
+1. First click on Settings: the widget is created, so `NativeOnInitialized` runs (once, ever, for that widget).
+2. It's added to the screen, so `NativeConstruct` runs.
+3. Close it: it's removed from the screen. It isn't deleted, because the menu keeps a pointer to it for next time.
+4. Open it again: it's added again, so `NativeConstruct` runs **again**. `NativeOnInitialized` doesn't.
+
+The buttons inside settings go through the same thing. If the click were bound in `NativeConstruct`, the binding would be added again on every open: by the third open, one click would run the handler three times, with three sounds and the action three times. Binding in `NativeOnInitialized` means exactly one binding for the button's whole life. Each button has its own binding; they don't share one. It's the same lesson as the fade events in Pages & overlays, which are bound once in the menu's construction.
+
+**One highlight for mouse, keyboard and controller** – the glow isn't tied to the mouse at all. Three things can point at a button, and all of them end in the same function:
+
+- **Mouse:** the engine's hover event runs `HandleHovered`, and its only job is to call `FocusButton(true)`. The mouse doesn't light the button up; it moves the focus to it.
+- **Stick or arrow keys:** Slate moves focus to the next button by itself.
+- **Code:** when a page opens, the page calls `FocusButton()` on its top button.
+
+When focus arrives, by any of those three routes, Slate calls `NativeOnAddedToFocusPath`. That one function plays the hover sound and turns the glow on. When focus leaves, `NativeOnRemovedFromFocusPath` turns it off.
+
+**Why not a separate hover highlight** – a mouse and a controller can point at different buttons at the same moment. With one highlight for hover and another for focus, you could rest the mouse on "Settings" while the controller focus sat on "Multiplayer": two buttons would glow, and pressing A would open Multiplayer, not the one under the mouse. Routing hover through focus means there is only ever **one** highlighted button, it's always the one A or Enter will press, and the highlight code exists in one place.
+
+**Sound when the player points, silence when the code does** – a page opening and focusing its top button isn't the player doing anything, so a "navigate" blip there would sound like a glitch. So `FocusButton` takes `bPlaySound`, which is `false` unless I say otherwise. Hover passes `true`; page code leaves it out.
+
+**How the silence actually works: a note for one event** – the button has a bool, `bSuppressFocusSound`. Think of it as a sticky note that says "skip the sound on the next focus event".
+
+1. Page code calls `FocusButton()`. It writes the note: `bSuppressFocusSound = true`.
+2. It calls `MainButton->SetFocus()`. If the button didn't have focus, Slate immediately calls `NativeOnAddedToFocusPath`.
+3. `NativeOnAddedToFocusPath` sees the note, skips the sound, and **removes the note**.
+4. Back in `FocusButton`, the next line removes the note again: `bSuppressFocusSound = false`.
+
+Step 4 looks pointless, but it covers one case: **the button already had focus**. Then `SetFocus()` changes nothing, Slate sends no focus event, and step 3 never happens. Without step 4 the note would stay stuck on the button. The next time the player **really** hovered it, `NativeOnAddedToFocusPath` would find the old note and skip that sound instead, a silent hover for no reason. Step 4 means that whatever happens inside `SetFocus`, the note is gone by the time `FocusButton` returns, so it can only ever affect the one call that wrote it.
+
+**The click: my own work first, then tell everyone** – `HandleClicked` plays the click sound and **then** broadcasts. `Broadcast` runs every listener straight away, before the next line of `HandleClicked`. A listener might close the overlay this button lives in, or travel to another level, which destroys the button. If the sound came after the broadcast, it would be asking a button that might be gone to play a sound. Playing it first means the button finishes everything it needs to do while it definitely still exists, and handing control to others is the last thing it does.
+
+**Two click events** – `OnMenuButtonClicked` just says "I was pressed". `OnMenuButtonClickedWithLabel` also sends the button's label, so one function can handle many buttons and still know which one was pressed. The virtual keyboard is built on this: every key is a menu button, and they all bind to one [`HandleKeyClicked`](code:UVirtualKeyboardWidget::HandleKeyClicked), which receives the key's label ("A", "B", "7"…) and adds it to the name being typed. Space, delete and done have their own handlers.
+
+**Dynamic or plain delegates** – the button's events are **dynamic** multicast delegates marked `BlueprintAssignable`. Dynamic delegates work with Blueprints (the event shows up in a widget's graph) and bind functions by name, so the function must be a `UFUNCTION` and is bound with `AddDynamic`. That's why every click handler in `MainMenuWidget.h` has `UFUNCTION()` above it. The volume slider uses a **plain** `DECLARE_MULTICAST_DELEGATE`: it's only ever used from the settings widget's C++, plain delegates are a little faster, and they can bind with `AddUObject` or a lambda.
+
+**The slider: showing a value isn't changing it** – the settings widget listens to `OnVolumeChanged` and saves and applies whatever it hears. There are two very different reasons to move the slider:
+
+- **The code is only showing the saved value.** When settings opens, it calls `SetVolume(saved value)` on each row. Nothing has changed, so `SetVolume` doesn't broadcast. If it did, opening settings would re-save and re-apply all three volumes for nothing, and code that reacts to a change by setting the slider again could bounce back and forth forever.
+- **The player moved it.** Dragging with the mouse fires the engine slider's `OnValueChanged`, which runs `HandleSliderChanged`; a key or stick press runs `NudgeVolume`. Both broadcast, so the change is saved.
+
+The engine's `USlider::SetValue` is silent itself, so `SetVolume` can use it safely, and `NudgeVolume` has to broadcast by hand after using it.
+
+**Arrow keys change the volume instead of moving focus** – on a controller, the D-pad and stick normally **move focus**. On a slider that would be useless: you could never change the volume. So the slider handles Left and Right itself in `NativeOnKeyDown`, nudges the value by 0.05 and returns `Handled` so Slate doesn't also move focus. The wrapper widget takes focus, not the engine slider inside it, so that these keys arrive in my function. Up and Down aren't claimed, so they still move between the three volume rows.
+
+**Right at full volume passes the key on** – at 100% there's nothing left for Right to do, so it returns `Unhandled`: "I didn't use this, pass it on". Slate then treats it as navigation and moves focus to the right, which is set up to be the Low quality option. Below 100%, Right raises the volume, so the usual way down to the quality options is pressing Down from the SFX slider.
+
+**The quality options: the settings widget owns the tick** – there's only one real graphics setting, so only one row should ever be ticked. Each row only **reports** being chosen by broadcasting its level (0 Low, 1 Medium, 2 High). The settings widget, which owns the real value, saves it and then calls `SetChosen` on **all three** rows from that one value ([`RefreshQualityOptions`](code:USettingsWidget::RefreshQualityOptions)). If each row ticked itself on click, clicking Low then High would leave both ticked, because nothing would tell Low to untick. This is called a single source of truth: one place holds the value, and everything else just displays it.
+
+**Press, then release** – a quality row chooses on mouse **release**, like normal buttons. Mouse down returns `Handled` to claim the press, so it doesn't fall through to anything behind the row, but it doesn't choose anything yet. If you press, change your mind and drag off before letting go, the release happens somewhere else and nothing changes. Only the left mouse button counts.
+
+**The back hint** – [`UBackHintWidget`](code:UBackHintWidget::SynchronizeProperties) is a small strip showing the Backspace icon or the controller's B icon, and a label like "TO RETURN" or "TO CANCEL", set per copy and shown live in the Designer the same way as the button's label. It never takes focus or input; it only tells the player which key goes back.
+
+**Links to other sections**
+
+- **Pages & overlays** (above) – every page and overlay is built from these buttons, and focuses them with `FocusButton()` when it opens.
+- **Keyboard & controller navigation** (next) – which button focus moves to when you press a direction.
+- **Session search & server browser** – the virtual keyboard: a grid of menu buttons sharing one label handler.
+- **Audio** – the hover and click sounds are gameplay tags played through the audio subsystem.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **One button class for the whole game** – a change to how buttons look, sound or behave is made once. The cost is that every button must have the same inner parts, which `BindWidget` enforces.
+- **Settings on each copy, preview in the editor** – I build menus by placing and adjusting buttons, and I can see the result without pressing Play.
+- **Focus drives the highlight** – one highlight, one sound path and one "what A will press" for all three input devices.
+- **Bind in `NativeOnInitialized`** – exactly one binding for the widget's whole life, however often an overlay is opened.
+- **Finish my own work, then broadcast** – the safe order whenever listeners might destroy the thing that's broadcasting.
+- **Silent "show", loud "change"** – setting a widget from saved data must never look like the player changing it.
+- **The parent owns shared state** – rows report, the settings widget decides, so the ticks can never disagree with the real setting.
 
 ### Keyboard & controller navigation
 
