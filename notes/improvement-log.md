@@ -28,6 +28,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - Skeleton death point light: turn it off about 1 s after death, back on when the pooled skeleton is reused.
 - Rename `GE_TestCooldown` / `ability.test.cooldown` to something like `GE_Consumable_SharedCooldown` / `cooldown.consumable`.
 - **Pause the practice arena** when the pause menu opens (see "Practice arena doesn't pause" under UI).
+- **Move once-only bindings to `NativeOnInitialized`** in `UMainMenuWidget` (fade events, button clicks, `OnLoginCompleted`); see "Main menu binds in NativeConstruct" under UI.
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -276,4 +277,12 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - Keep it, and rely on Down from SFX as the normal route.
 - Or remove the Right rules from the sliders so Right only ever changes volume, which is more predictable: at 100% a jump to the quality options can surprise a player who is just holding Right.
 - Update the comment either way.
+
+## UI: Main menu binds in NativeConstruct
+
+**Found:** 10 Dec 2026, UI page part 2 follow-up.
+
+**What happens:** `UMainMenuWidget::NativeConstruct` binds the fade-animation events, the button clicks and `ChrisGameInstance->OnLoginCompleted`. That's safe today only because the main menu is added to the screen once per level and destroyed when the level changes. If it were ever removed and re-added (the way settings is), every binding would stack, exactly the bug `UMenuButtonWidget` avoids. The media players' `OnMediaOpened` bindings are fine: they're bound in `NativeConstruct` and removed in `NativeDestruct`, a matching pair.
+
+**Fix (planned):** move the one-off bindings into a `NativeOnInitialized` override; keep `NativeConstruct` for per-show work (focus, playing the intro, starting music) and keep the media bind/unbind pair as it is.
 
