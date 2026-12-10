@@ -416,6 +416,11 @@
       "start": 89,
       "end": 92
     },
+    "AChrisPlayerController::ToggleGameplayMenu": {
+      "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
+      "start": 145,
+      "end": 230
+    },
     "AChrisPlayerState::AChrisPlayerState": {
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerState.cpp",
       "start": 12,
@@ -881,6 +886,21 @@
       "start": 119,
       "end": 189
     },
+    "UGameplayMenu::FocusDefaultButton": {
+      "path": "Source/AnimationTesting/Private/Widgets/GameplayMenu.cpp",
+      "start": 23,
+      "end": 32
+    },
+    "UGeneralMenuWidget::CloseMenu": {
+      "path": "Source/AnimationTesting/Private/Widgets/GeneralMenuWidget.cpp",
+      "start": 69,
+      "end": 73
+    },
+    "UGeneralMenuWidget::OpenMenu": {
+      "path": "Source/AnimationTesting/Private/Widgets/GeneralMenuWidget.cpp",
+      "start": 20,
+      "end": 44
+    },
     "UInventoryComponent::AddConsumablePurchase": {
       "path": "Source/AnimationTesting/Private/Inventory/InventoryComponent.cpp",
       "start": 151,
@@ -1050,6 +1070,56 @@
       "path": "Source/AnimationTesting/Private/GAS/MMC_LightAttackBuffDamage.cpp",
       "start": 27,
       "end": 47
+    },
+    "UMainMenuWidget::GoToPage": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 1116,
+      "end": 1128
+    },
+    "UMainMenuWidget::HideFadeImage": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 1131,
+      "end": 1140
+    },
+    "UMainMenuWidget::LeaderboardsClosed": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 914,
+      "end": 918
+    },
+    "UMainMenuWidget::NativeOnKeyDown": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 236,
+      "end": 258
+    },
+    "UMainMenuWidget::OnFadeHoldFinished": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 1182,
+      "end": 1185
+    },
+    "UMainMenuWidget::OnFadeOutFinished": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 1142,
+      "end": 1179
+    },
+    "UMainMenuWidget::OpenGeneralMenu": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 564,
+      "end": 573
+    },
+    "UMainMenuWidget::SessionNameTooLong": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 576,
+      "end": 587
+    },
+    "UMainMenuWidget::SettingsClicked": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 856,
+      "end": 875
+    },
+    "UMainMenuWidget::SettingsClosed": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 877,
+      "end": 882
     },
     "UMatchStatsWidget::HandleMatchStatsUpdated": {
       "path": "Source/AnimationTesting/Private/Widgets/MatchStatsWidget.cpp",

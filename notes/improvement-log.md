@@ -27,6 +27,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Rolls:** merge the eight roll Blueprints into one `GA_Roll` (direction → montage map, direction sent in the activation event's data), and add i-frames (an anim notify state adds a tag for part of the roll; hit code skips targets with it). See "Rolls" and "Rolls don't dodge anything yet".
 - Skeleton death point light: turn it off about 1 s after death, back on when the pooled skeleton is reused.
 - Rename `GE_TestCooldown` / `ability.test.cooldown` to something like `GE_Consumable_SharedCooldown` / `cooldown.consumable`.
+- **Pause the practice arena** when the pause menu opens (see "Practice arena doesn't pause" under UI).
 
 **Learning and website:**
 - Combined mock: gameplay framework + combat & GAS (score 0–10 each, review at the end).
@@ -249,3 +250,16 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Combo inputs could use GAS's own replicated input:** instead of a custom RPC per press, GAS has `UAbilityTask_WaitInputPress` (input presses replicate for active abilities through the ability system) and replicated generic events (`ServerSetReplicatedEvent` / `InvokeReplicatedEvent`). Either removes the custom `Server_SendGameplayEventToSelf` route entirely and keeps the press tied to the ability's prediction key. Consider when fixing the RPC hole. (Networking / GAS)
 - **Low-health stop call outside the local check (tidy):** `DeathTagUpdated` calls `StopLowHealthLoop()` on every machine. It's harmless (it only stops a sound that only the local player's machine ever starts), but moving it inside the `IsLocallyControlledByPlayer()` block makes the intent clear. (Networking / Audio)
 - **Skeleton death leaves a point light on the ground:** when a skeleton dies, the dissolve Niagara effect plays, but the skeleton's point light stays lit where the body is. Turn the light off (or fade its intensity to 0) about 1 second into the death, e.g. from the skeleton's death sequence with a timer, or drive it from the dissolve so they finish together. Remember the skeletons are pooled: switch the light back on when a skeleton is reused (`Activate`), or recycled skeletons will come back dark. Lights are cosmetic, so skip it on the dedicated server. (AI / VFX)
+
+## UI: Practice arena doesn't pause
+
+**Found:** 10 Dec 2026, UI page part 1.
+
+**What happens:** opening the pause menu (`AChrisPlayerController::ToggleGameplayMenu`) shows `UGameplayMenu`, disables the character's input and switches to Game and UI input mode, but nothing calls `SetPause`. In the practice arena the skeletons keep attacking and the barracks keep spawning while the menu is open. That's correct for a live match (the world can't stop for one player), but the practice arena is single-player.
+
+**Fix (planned):**
+- In `ToggleGameplayMenu`, when `GameplayMenuWidget->IsPracticeArena()` is true, call `SetPause(true)` on open and `SetPause(false)` on close. Practice runs as a standalone world, so the local controller is allowed to pause it.
+- Tick **Trigger when Paused** on the `ToggleGameplayMenuAction` Input Action, or the key that closes the menu won't fire while paused.
+- `UGameplayMenu::FocusDefaultButton` uses `SetTimerForNextTick` on the world timer manager. World timers stop while the game is paused, so the default focus may never arrive. Pause after the focus is set, or focus without a world timer. The leave-practice confirmation (`OpenGeneralMenu` also defers its focus with a world timer) needs the same check.
+- Test: open the menu in practice, check skeletons freeze, controller focus lands on Return to Arena, the leave confirmation still works, and closing resumes everything.
+
