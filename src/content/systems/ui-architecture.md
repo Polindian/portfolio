@@ -224,19 +224,101 @@ The engine's `USlider::SetValue` is silent itself, so `SetVolume` can use it saf
 
 ### Keyboard & controller navigation
 
-<div class="placeholder">GIF / screenshot: Keyboard & controller navigation</div>
+<figure class="diagram">
+  <a href="../../diagrams/ui-nav.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-nav.svg" alt="Keyboard and controller navigation in fourteen numbered steps. Fixed pages: 1, by default Unreal guesses the next widget from positions on screen, which was skipping Multiplayer; 2, explicit rules are set with SetNavigationRuleExplicit on each menu button's inner UButton, the widget that has focus, and the list wraps from Exit down to Story and Story up to Exit; 3, the rules are applied on the next tick, once the Slate widgets exist, with BuildNavigation on each button; 4, the page's top button is focused so a controller has somewhere to start. A page that changes: 5, whenever the name bar appears or hides, a letter is typed, the session list refreshes or the page opens, WireMultiplayerPageNavigation runs again; 6, Right from Create Lobby goes to the bar if it is up, otherwise to the first session, otherwise Stop; 7, while the name is empty Create Lobby is disabled, so the bar's Left rule is Stop and focus stays on the bar; 8, every session entry's Left goes to the bar if it is up, otherwise to Create Lobby, including new entries after each refresh. Settings tabs: 9, on the keyboard and controller tabs the settings panel has keyboard focus, so arrows, LB and RB change tab and B closes it; 10, the next tab is (index + delta + 3) % 3, so LB on tab 0 gives 2 and RB on tab 2 gives 0; 11, on the audio and video tab, the next tick wires the sliders and focuses the master slider; 12, RB pressed on a slider isn't handled by the slider, so it passes up through the AV page to the settings widget, which calls ChangeTab and returns Handled. Grids: 13, the shop's SetNav helper takes the current item then where Up, Down, Left and Right go, and nullptr means set no rule for that direction; 14, the shop's default focus turns the sound flag on, focuses, and turns it off, which is safe because focusing is synchronous, and SetUserFocus moves the controller user's focus too." /></a>
+  <figcaption>Fixed pages get explicit rules once; the multiplayer page is rewired on every change; keys the focused widget doesn't want travel up to a parent; grids are wired one line per item.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: focus paths, default buttons, back input.
+Every menu in the game can be used without a mouse. Press a direction on a keyboard or controller and the highlight moves to the button you'd expect, wraps from the bottom of a list back to the top, never lands on a greyed-out button and never disappears. LB and RB switch settings tabs, B goes back or closes, and screens that change while you're on them, like the server list or the session-name bar, keep their navigation correct as they change.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Spatial guess | Unreal's default: the widget roughly in that direction on screen | Engine |
+| 2 | Explicit chain | `SetNavigationRuleExplicit(direction, target)` on each button's `GetMainButton()` | Main menu ([`NativeConstruct`](code:UMainMenuWidget::NativeConstruct)) |
+| 3 | Apply next tick | `SetTimerForNextTick` → set the rules → `BuildNavigation()` on each button | Main menu |
+| 4 | Focus a button | `FocusButton()` on the current page's top button | Main menu |
+| 5 | Something changed | Bar shown or hidden, a letter typed ([`NewSessionNameTextChanged`](code:UMainMenuWidget::NewSessionNameTextChanged)), list refreshed, page opened → [`WireMultiplayerPageNavigation`](code:UMainMenuWidget::WireMultiplayerPageNavigation) | Main menu |
+| 6 | Right from Create Lobby | Bar if it's up, otherwise the first session, otherwise `Stop` | Main menu |
+| 7 | Never aim at a disabled button | Empty name → Create Lobby disabled → the bar's Left is `Stop` | Main menu |
+| 8 | Every session entry | Left → the bar if it's up, otherwise Create Lobby | Main menu |
+| 9 | Panel has focus | Keyboard and Controller tabs: `SetKeyboardFocus()` on the settings panel → [`NativeOnKeyDown`](code:USettingsWidget::NativeOnKeyDown) gets arrows, LB, RB and B | Settings |
+| 10 | Wrap around | [`ChangeTab`](code:USettingsWidget::ChangeTab): `(CurrentTabIndex + Delta + TabOrder.Num()) % TabOrder.Num()` | Settings |
+| 11 | AV tab: slider focus | [`SwitchToTab`](code:USettingsWidget::SwitchToTab) → next tick → [`WireVolumeSliderNavigation`](code:USettingsWidget::WireVolumeSliderNavigation) → `Row_Master->FocusSlider()` | Settings |
+| 12 | RB on a slider | Slider's `NativeOnKeyDown` → `Super` → up to the AV page → up to the settings widget → `ChangeTab(1)`, `Handled` | Settings |
+| 13 | Grids | [`UShopWidget::SetNav`](code:UShopWidget::SetNav)`(From, Up, Down, Left, Right)` for each item → `BuildNavigation()` | Shop |
+| 14 | Silent default focus | [`FocusDefaultItem`](code:UShopWidget::FocusDefaultItem): flag on → `SetKeyboardFocus` and `SetUserFocus(0, …)` → flag off | Shop |
 
 #### How it works
 
-TODO
+**Spatial and explicit navigation** – out of the box, Unreal uses **spatial** navigation: press Down and it picks whichever focusable widget is roughly below on screen. That's a guess based on positions and sizes, and buttons of different widths, or slightly out of line, can make it pick the wrong one. On my main page it was jumping straight past Multiplayer. **Explicit** navigation removes the guess: `SetNavigationRuleExplicit(EUINavigation::Down, Multi)` says "from here, Down goes to Multiplayer", and `BuildNavigation()` applies it. I use explicit rules on every menu where the layout matters.
+
+**A loop at the ends** – on the main page, Down from Exit goes to Story Mode and Up from Story Mode goes to Exit. The list wraps round, so there's no dead end at the top or bottom, and getting from the last button to the first is one press instead of four.
+
+**The rules go on the widget that holds focus** – the rules are set on `GetMainButton()`, the `UButton` **inside** each `UMenuButtonWidget`, not on the menu button widget itself. The menu button isn't a `UButton`; it's a `UUserWidget` that contains one. There are two reasons this matters:
+
+1. **Slate asks the focused widget where to go.** When you press Down, Slate looks at the widget that currently has focus for its Down rule. `FocusButton()` gives focus to the inner `MainButton` (see Reusable widgets), so that's the widget that must hold the rules.
+2. **The target must be able to take focus.** Only the inner button is focusable (`MainButton->IsFocusable = true`). The wrapper isn't. A rule pointing at a wrapper would send focus to something that can't accept it, and the press would do nothing.
+
+**Why the rules wait a tick** – in `NativeConstruct` the buttons already exist as UMG objects, but the **Slate** widgets underneath them, the real on-screen widgets that focus and navigation work on, aren't built until the menu has been laid out. That happens by the next frame. So the wiring runs in `SetTimerForNextTick`, once there's something real for the rules to attach to. The settings AV tab has the same problem for a different reason: its page lives in a widget switcher, and a switcher doesn't build a page's Slate widgets until that page is shown. That's why its slider rules are wired on the tick after switching to the tab, not when settings is created.
+
+**A page that changes gets rewired every time it changes** – the main page never changes, so its rules are set once. The multiplayer page changes constantly:
+
+- the session-name bar appears when you press Create Lobby and disappears when you cancel;
+- Create Lobby is disabled while the name is empty and enabled as soon as you type;
+- the session list is cleared and rebuilt on every search refresh, as brand-new entry widgets that have no rules yet.
+
+Rules written once would point at a bar that's hidden or a session that no longer exists. So everything that changes the page calls `WireMultiplayerPageNavigation()`, which looks at the page **as it is right now** and writes the rules again: the bar opening, every letter typed, the list refreshing, the create flow being reset and the page opening. It's cheap, because it only touches a handful of buttons.
+
+**Right from Create Lobby depends on what's showing** – if the bar is up, Right goes to the bar, because that's what you're filling in. If it isn't, Right goes to the first session in the list. If the list is empty, there's nothing to the right, so the rule is `Stop`: pressing Right deliberately does nothing.
+
+**Never aim a rule at a disabled button** – while the bar is open with an empty name, Create Lobby is disabled (greyed out). A disabled widget can't take focus, and explicit rules **don't check** whether their target is disabled. If the bar's Left rule still pointed at Create Lobby, pressing Left would try to move focus to a button that can't accept it: either nothing would happen, or focus could be lost entirely, leaving nothing highlighted and the controller player stuck. So while Create Lobby is disabled, the bar's Left rule is `Stop`, and focus stays safely on the bar. The moment you type a letter, the page is rewired and Left points at Create Lobby again. The same check is applied to Up from the Tutorial button, which sits below Create Lobby.
+
+**Entering and leaving the list** – Right into the list always lands on the **first** session, because entering a list at the top is predictable, and Up and Down move between entries from there. Leaving is the other way round: you could be on **any** entry when you press Left, so **every** entry gets the same Left rule, back to the bar if it's up, otherwise to Create Lobby. Because entries are new widgets after every refresh, the loop runs over all of them each time.
+
+**Who gets a key: it travels up until someone wants it** – Slate gives a key press to the focused widget first. If that widget doesn't handle it (it calls `Super` or returns `Unhandled`), the key travels **up through its parents** until one returns `Handled`. Settings is built on this:
+
+- On the Keyboard and Controller tabs there's nothing interactive, so the **settings panel itself** takes keyboard focus. Its `NativeOnKeyDown` turns Left, Right, LB and RB into tab changes, and B or Backspace into closing.
+- On the AV tab, focus goes to the **Master volume slider**, so the slider gets keys first. It keeps Left and Right for the volume (see Reusable widgets), so on this tab the arrow keys don't change tabs.
+- Press **RB** on a slider: the slider doesn't care about RB, so it calls `Super` and the key travels up, through the AV page (which ignores it), to the settings widget. Settings recognises RB, calls `ChangeTab(1)` and returns `Handled`. B travels the same way, which is why B closes settings even while a slider has focus.
+
+One piece of code in the parent handles the shoulder buttons and B for every control inside it, and each control only handles what's special about it.
+
+**Wrapping the tabs: the maths** – there are three tabs: 0 Keyboard, 1 Controller, 2 Audio & Video, so `TabOrder.Num()` is **3**. `%` (modulo) gives the **remainder** after dividing: 7 % 3 = 1, because 3 goes into 7 twice with 1 left over.
+
+- **RB on tab 2:** (2 + 1 + 3) % 3 = 6 % 3 = **0**, so it wraps to the first tab.
+- **LB on tab 0:** (0 − 1 + 3) % 3 = 2 % 3 = **2**, so it wraps to the last tab.
+- **LB on tab 1:** (1 − 1 + 3) % 3 = 3 % 3 = **0**, a normal step left.
+
+The `+ 3` is there for LB on the first tab. Without it, the sum is −1, and in C++ `-1 % 3` is **−1**, not 2. That would ask for a tab at index −1, which doesn't exist. Adding the number of tabs first keeps the value positive, and it never changes the answer otherwise: adding 3 to a number doesn't change its remainder when you divide by 3.
+
+**Focus after a tab change** – `ChangeTab` gives the panel keyboard focus again after switching, except on the AV tab, where `SwitchToTab` has already arranged for the slider to take it on the next tick. If `ChangeTab` grabbed focus there too, the two would fight over it.
+
+**Grids: one line per item** – the shop is a grid of items, and each one needs up to four rules. Written out like the main page, that's dozens of nearly identical lines. `UShopWidget::SetNav(From, Up, Down, Left, Right)` turns it into one line per item: the first argument is where you **are**, and the next four are where Up, Down, Left and Right **go**, in that order. So `SetNav(ItemB, ItemAbove, ItemBelow, ItemA, ItemC)` reads like a little map of the grid.
+
+**`nullptr` means "no rule", not "can't go"** – for any direction you pass `nullptr`, the helper's `if` just skips it, so no rule is set and that direction keeps whatever it had, usually Unreal's spatial guess. "You can't go this way" is a different thing: a `Stop` rule, as used on the multiplayer page.
+
+**A silent default focus without a stuck flag** – when the shop opens, it focuses its first item without the hover sound, using the same "sticky note" idea as the menu button: turn `bSuppressFocusSound` on, focus, turn it off. That's only safe because focusing is **synchronous**: `SetKeyboardFocus` finishes all its work, including the focus event that would play the sound, before the next line runs. So any sound happens while the flag is on, and the very next line turns it off whether or not a focus event fired. The flag can never be left on to silence a real hover later. The shop sets both keyboard focus and `SetUserFocus(0, …)`, user 0 being the first local player, so the controller's focus moves as well as the keyboard's.
+
+**Links to other sections**
+
+- **Reusable widgets** (above) – focus lives on the menu button's inner `UButton`, and the volume slider keeps Left and Right for itself.
+- **Pages & overlays** (above) – every page change and every overlay closing sets focus, so a controller always has a starting point.
+- **Session search & server browser** (next) – builds the session entries that are wired here.
+- **[The shop](../gas-and-combat/#the-shop-buying-an-item)** – the shop grid and its categories.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Explicit rules wherever the layout matters** – spatial navigation is fine for simple, evenly spaced layouts, but mine aren't. Explicit rules make every press predictable, and I can test each direction.
+- **Rewire on change instead of one clever set of rules** – one function that looks at the page as it is now is easier to get right than rules trying to cover every combination of bar, name and list in advance.
+- **`Stop` instead of pointing at something that might be disabled** – a press that does nothing is far better than losing focus, which can leave a controller player stuck.
+- **Parents handle shared keys** – LB, RB and B live in the settings widget once, instead of in every slider and tab.
+- **A helper for grids** – the shop's wiring reads like a map, so a wrong arrow is easy to spot.
 
 ### Session search & server browser
 

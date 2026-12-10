@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 984" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="Keyboard and controller navigation in fourteen numbered steps. Fixed pages: 1, by default Unreal guesses the next widget from positions on screen, which was skipping Multiplayer; 2, explicit rules are set with SetNavigationRuleExplicit on each menu button's inner UButton, the widget that has focus, and the list wraps from Exit down to Story and Story up to Exit; 3, the rules are applied on the next tick, once the Slate widgets exist, with BuildNavigation on each button; 4, the page's top button is focused so a controller has somewhere to start. A page that changes: 5, whenever the name bar appears or hides, a letter is typed, the session list refreshes or the page opens, WireMultiplayerPageNavigation runs again; 6, Right from Create Lobby goes to the bar if it is up, otherwise to the first session, otherwise Stop; 7, while the name is empty Create Lobby is disabled, so the bar's Left rule is Stop and focus stays on the bar; 8, every session entry's Left goes to the bar if it is up, otherwise to Create Lobby, including new entries after each refresh. Settings tabs: 9, on the keyboard and controller tabs the settings panel has keyboard focus, so arrows, LB and RB change tab and B closes it; 10, the next tab is (index + delta + 3) % 3, so LB on tab 0 gives 2 and RB on tab 2 gives 0; 11, on the audio and video tab, the next tick wires the sliders and focuses the master slider; 12, RB pressed on a slider isn't handled by the slider, so it passes up through the AV page to the settings widget, which calls ChangeTab and returns Handled. Grids: 13, the shop's SetNav helper takes the current item then where Up, Down, Left and Right go, and nullptr means set no rule for that direction; 14, the shop's default focus turns the sound flag on, focuses, and turns it off, which is safe because focusing is synchronous, and SetUserFocus moves the controller user's focus too.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Main menu</text>
+<rect x="202" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="224" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Settings</text>
+<rect x="382" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="404" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Shop</text>
+<rect x="10" y="38" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">FIXED PAGES · TELL SLATE EXACTLY WHERE EACH DIRECTION GOES</text>
+<rect x="28" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Spatial guess</text>
+<text x="42" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Unreal picks the widget</text>
+<text x="42" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">roughly in that direction</text>
+<text x="42" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">on screen · it was</text>
+<text x="42" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">skipping Multiplayer</text>
+<rect x="294" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="310" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="310" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Explicit chain</text>
+<text x="308" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetNavigationRuleExplicit</text>
+<text x="308" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">on GetMainButton(),</text>
+<text x="308" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the widget that has focus</text>
+<text x="308" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Exit ↓ Story, Story ↑ Exit</text>
+<rect x="560" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Apply next tick</text>
+<text x="574" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetTimerForNextTick</text>
+<text x="574" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Slate widgets exist now</text>
+<text x="574" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">BuildNavigation()</text>
+<text x="574" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">on each button</text>
+<rect x="826" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Focus a button</text>
+<text x="840" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">FocusButton()</text>
+<text x="840" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">top button of the</text>
+<text x="840" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">current page, so a</text>
+<text x="840" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">controller has a start</text>
+<path d="M276 143 L290 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 143 L556 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 143 L822 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="250" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="274" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">A PAGE THAT CHANGES · REWIRE IT EVERY TIME IT CHANGES</text>
+<rect x="28" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Something changed</text>
+<text x="42" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">bar shown or hidden,</text>
+<text x="42" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">letter typed, list</text>
+<text x="42" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">refreshed, page opened</text>
+<text x="42" y="386" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">WireMultiplayer</text>
+<text x="42" y="404" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  PageNavigation()</text>
+<rect x="294" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="310" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="310" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="328" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Right from Create</text>
+<text x="308" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">bar up → the bar</text>
+<text x="308" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">else → first session</text>
+<text x="308" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">else → Stop</text>
+<text x="308" y="386" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">(empty list)</text>
+<rect x="560" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="594" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Never aim at disabled</text>
+<text x="574" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">empty name → Create</text>
+<text x="574" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">is disabled, so</text>
+<text x="574" y="368" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">bar Left = Stop</text>
+<text x="574" y="386" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">focus stays on the bar</text>
+<rect x="826" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="860" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Every session entry</text>
+<text x="840" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Left → the bar if up,</text>
+<text x="840" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">otherwise Create</text>
+<text x="840" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">new entries after each</text>
+<text x="840" y="386" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">refresh get the rule too</text>
+<path d="M276 355 L290 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M542 355 L556 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M808 355 L822 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="462" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="486" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">SETTINGS TABS · KEYS TRAVEL UP TO WHOEVER WANTS THEM</text>
+<rect x="28" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="516" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">9</text>
+<text x="62" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Panel has focus</text>
+<text x="42" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Keyboard and Controller</text>
+<text x="42" y="562" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">tabs: SetKeyboardFocus()</text>
+<text x="42" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">arrows, LB, RB → tab</text>
+<text x="42" y="598" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">B → CloseSettings</text>
+<rect x="294" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="516" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">10</text>
+<text x="328" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Wrap around</text>
+<text x="308" y="544" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">(Index + Delta + 3) % 3</text>
+<text x="308" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">LB on 0 → 2 % 3 = 2</text>
+<text x="308" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">RB on 2 → 6 % 3 = 0</text>
+<text x="308" y="598" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">+3 keeps it positive</text>
+<rect x="560" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="516" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">11</text>
+<text x="594" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">AV tab: slider focus</text>
+<text x="574" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">next tick, once the page</text>
+<text x="574" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">is built:</text>
+<text x="574" y="580" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">WireVolumeSliderNavigation</text>
+<text x="574" y="598" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Row_Master->FocusSlider()</text>
+<rect x="826" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="842" cy="516" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="842" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">12</text>
+<text x="860" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">RB on a slider</text>
+<text x="840" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">slider: not mine → Super</text>
+<text x="840" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">up to the AV page,</text>
+<text x="840" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">then the settings widget</text>
+<text x="840" y="598" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ChangeTab(1) · Handled</text>
+<path d="M276 567 L290 567" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 567 L556 567" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 567 L822 567" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="674" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="698" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">GRIDS · ONE LINE PER ITEM</text>
+<rect x="28" y="708" width="512" height="104" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="728" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="732" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">13</text>
+<text x="62" y="733" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">SetNav(From, Up, Down, Left, Right)</text>
+<text x="42" y="756" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">where you are, then where each direction goes</text>
+<text x="42" y="774" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">nullptr = set no rule for that direction (not Stop)</text>
+<text x="42" y="792" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">BuildNavigation() once per item</text>
+<rect x="560" y="708" width="512" height="104" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="576" cy="728" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="576" y="732" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">14</text>
+<text x="594" y="733" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Silent default focus</text>
+<text x="574" y="756" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">bSuppressFocusSound = true → focus → false</text>
+<text x="574" y="774" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">focus is synchronous: any sound happens in between</text>
+<text x="574" y="792" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetUserFocus(0, …) also moves the controller user</text>
+<path d="M542 760 L556 760" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="848" width="1080" height="124" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="872" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">LINKS</text>
+<text x="28" y="896" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Reusable widgets: focus lives on the menu button's inner UButton, and the slider keeps Left and Right for itself</text>
+<text x="28" y="920" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Pages and overlays: every page change and overlay close sets focus · session search builds the entries wired here</text>
+<text x="28" y="944" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">GAS and combat: the shop grid and its categories</text>
+</svg>

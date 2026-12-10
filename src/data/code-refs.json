@@ -1091,10 +1091,20 @@
       "start": 914,
       "end": 918
     },
+    "UMainMenuWidget::NativeConstruct": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 32,
+      "end": 234
+    },
     "UMainMenuWidget::NativeOnKeyDown": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 236,
       "end": 258
+    },
+    "UMainMenuWidget::NewSessionNameTextChanged": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 344,
+      "end": 351
     },
     "UMainMenuWidget::OnFadeHoldFinished": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
@@ -1125,6 +1135,11 @@
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 877,
       "end": 882
+    },
+    "UMainMenuWidget::WireMultiplayerPageNavigation": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 747,
+      "end": 843
     },
     "UMatchStatsWidget::HandleMatchStatsUpdated": {
       "path": "Source/AnimationTesting/Private/Widgets/MatchStatsWidget.cpp",
@@ -1211,20 +1226,45 @@
       "start": 12,
       "end": 60
     },
+    "USettingsWidget::ChangeTab": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 277,
+      "end": 288
+    },
     "USettingsWidget::HandleQualityChosen": {
       "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
       "start": 256,
       "end": 275
+    },
+    "USettingsWidget::NativeOnKeyDown": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 359,
+      "end": 395
     },
     "USettingsWidget::RefreshQualityOptions": {
       "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
       "start": 244,
       "end": 254
     },
+    "USettingsWidget::SwitchToTab": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 95,
+      "end": 126
+    },
+    "USettingsWidget::WireVolumeSliderNavigation": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 183,
+      "end": 224
+    },
     "UShopWidget::FindSkillIndices": {
       "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
       "start": 446,
       "end": 469
+    },
+    "UShopWidget::FocusDefaultItem": {
+      "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
+      "start": 621,
+      "end": 638
     },
     "UShopWidget::OnItemPurchaseRequested": {
       "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
@@ -1235,6 +1275,11 @@
       "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
       "start": 291,
       "end": 303
+    },
+    "UShopWidget::SetNav": {
+      "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
+      "start": 503,
+      "end": 513
     },
     "UShopWidget::ShopItemLoadFinished": {
       "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
