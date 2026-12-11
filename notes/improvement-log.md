@@ -29,6 +29,9 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - Rename `GE_TestCooldown` / `ability.test.cooldown` to something like `GE_Consumable_SharedCooldown` / `cooldown.consumable`.
 - **Pause the practice arena** when the pause menu opens (see "Practice arena doesn't pause" under UI).
 - **Move once-only bindings to `NativeOnInitialized`** in `UMainMenuWidget` (fade events, button clicks, `OnLoginCompleted`); see "Main menu binds in NativeConstruct" under UI.
+- **Virtual keyboard length:** pass the bar's `MaxLength` (12) into `OpenKeyboard` instead of the keyboard's own 20 (see "Virtual keyboard allows longer names than the bar" under UI).
+- **Refocus fallback** when the focused session disappears from the list (see "Focus lost when the focused lobby closes" under UI).
+- **Profanity filter false positives:** "Assassin", "Classic", "Pass" and "Title" are blocked (see "Profanity check blocks innocent names" under UI).
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -285,4 +288,30 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **What happens:** `UMainMenuWidget::NativeConstruct` binds the fade-animation events, the button clicks and `ChrisGameInstance->OnLoginCompleted`. That's safe today only because the main menu is added to the screen once per level and destroyed when the level changes. If it were ever removed and re-added (the way settings is), every binding would stack, exactly the bug `UMenuButtonWidget` avoids. The media players' `OnMediaOpened` bindings are fine: they're bound in `NativeConstruct` and removed in `NativeDestruct`, a matching pair.
 
 **Fix (planned):** move the one-off bindings into a `NativeOnInitialized` override; keep `NativeConstruct` for per-show work (focus, playing the intro, starting music) and keep the media bind/unbind pair as it is.
+
+## UI: Virtual keyboard allows longer names than the bar
+
+**Found:** 11 Dec 2026, UI page part 4.
+
+**What happens:** `UVirtualKeyboardWidget::MaxLength` is 20, but `USessionSearchBarWidget::MaxLength` is 12. A controller player can type 15 letters on the on-screen keyboard, press Done, and only then get "SESSION NAME CANNOT EXCEED 12 CHARACTERS". Reopening the keyboard keeps the 15 letters (`OpenKeyboard(SessionSearchBar->GetText())`), so they have to delete three with X.
+
+**Fix (planned):** give `OpenKeyboard` a max-length parameter and pass `SessionSearchBar->GetMaxLength()`, or have the keyboard read it, so `HandleKeyClicked` stops at 12 and the player can never type a name that will be rejected. Keep the length check in `VirtualKeyboardCommitted` as a safety net.
+
+## UI: Focus lost when the focused lobby closes
+
+**Found:** 11 Dec 2026, UI page part 4.
+
+**What happens:** `UMainMenuWidget::UpdateLobbyList` remembers the focused row's session ID, rebuilds the list and refocuses the row with the same ID. If that lobby has gone, `EntryToRefocus` stays null and nothing is refocused. The old row was destroyed by `ClearChildren`, so a controller player is left with nothing highlighted until they press something.
+
+**Fix (planned):** remember the focused row's index as well as its ID. If the ID is gone, focus the row at the same index (clamped to the new list), or the first row, or Create Lobby if the list is now empty, still with `FocusEntry(false)` / `FocusButton()` so there's no sound.
+
+**Test:** with two clients, focus a lobby with a controller, close that lobby from the other client, wait for the 8 s refresh and check something is still highlighted.
+
+## UI: Profanity check blocks innocent names
+
+**Found:** 11 Dec 2026, UI page part 4.
+
+**What happens:** `UMainMenuWidget::ContainsProfanity` strips everything but letters, lowercases, then checks whether any blocked word appears **anywhere** inside the name. `DefaultGame.ini` has about 400 words, including short ones like `ass`, `tit`, `cum` and `cock`, so normal names are rejected: "Assassin" (one of my own hero names), "Classic", "Pass", "Grass", "Title", "Document", "Peacock". This is known as the Scunthorpe problem.
+
+**Options:** match short words only as whole words (split on spaces before stripping), keep the stripped "contains" check only for longer words, add an allowlist of common words that contain blocked ones, or use the platform's text filter if EOS / Steam offers one for the release.
 
