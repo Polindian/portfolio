@@ -32,6 +32,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Virtual keyboard length:** pass the bar's `MaxLength` (12) into `OpenKeyboard` instead of the keyboard's own 20 (see "Virtual keyboard allows longer names than the bar" under UI).
 - **Refocus fallback** when the focused session disappears from the list (see "Focus lost when the focused lobby closes" under UI).
 - **Profanity filter false positives:** "Assassin", "Classic", "Pass" and "Title" are blocked (see "Profanity check blocks innocent names" under UI).
+- **UI code tidy-ups** from the code-quality review (see "UI code quality review" under UI): `TGuardValue` for the focus-sound flag, a `GetOrCreateWidget<T>` template, split `UMainMenuWidget`, named ZOrder and tab constants, remove the duplicate `SetVisibility` line and the commented-out joinable check.
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -314,4 +315,15 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **What happens:** `UMainMenuWidget::ContainsProfanity` strips everything but letters, lowercases, then checks whether any blocked word appears **anywhere** inside the name. `DefaultGame.ini` has about 400 words, including short ones like `ass`, `tit`, `cum` and `cock`, so normal names are rejected: "Assassin" (one of my own hero names), "Classic", "Pass", "Grass", "Title", "Document", "Peacock". This is known as the Scunthorpe problem.
 
 **Options:** match short words only as whole words (split on spaces before stripping), keep the stripped "contains" check only for longer words, add an allowlist of common words that contain blocked ones, or use the platform's text filter if EOS / Steam offers one for the release.
+
+## UI: Code quality review
+
+**Found:** 11 Dec 2026, while discussing advanced C++ and code quality.
+
+- **Sticky-note flag repeated four times** – `UMenuButtonWidget::FocusButton`, `USessionSearchBarWidget::FocusBar`, `USessionEntryWidget::FocusEntry` and `UShopWidget::FocusDefaultItem` all do "flag on, focus, flag off" by hand. Unreal's `TGuardValue` does it with RAII: `TGuardValue<bool> Guard(bSuppressFocusSound, !bPlaySound);` sets the flag and puts it back automatically when the function ends, even on an early return, so the reset line can't be forgotten.
+- **Create-once overlays repeated** – settings, leaderboard, pop-up, virtual keyboard and pause menu each write "if no instance, `CreateWidget`, bind, keep the pointer". A small template, `template <typename T> T* GetOrCreateWidget(TObjectPtr<T>& Instance, TSubclassOf<T> Class)`, would write that once.
+- **`UMainMenuWidget` is about 1,200 lines** – it runs pages, the intro, login, ambience, the multiplayer page, the virtual keyboard, settings and the leaderboard. Moving the multiplayer page (create flow, list, join, keyboard, `WireMultiplayerPageNavigation`) into its own `UMultiplayerPageWidget` would make each class one job.
+- **Magic numbers** – ZOrders 10, 20, 150, 160, 200, 210, 1000 and the AV tab index `2` are written inline. Named constants (e.g. `UI::ZOrder::Overlay`) or an enum for tabs would explain themselves and stop two places drifting apart.
+- **Small leftovers** – `SessionNameContainer->SetVisibility(ESlateVisibility::Visible);` is written twice in a row in `CreateSessionButtonClicked`; the `IsSessionJoinable` filter in `UpdateLobbyList` is commented out (decide whether it's needed, then delete or restore it).
+- **Copying the search results** – `UpdateLobbyList` copies the whole results array to sort it every 8 s. With a handful of lobbies that's fine; only worth changing (sort pointers, like `AssignRanks`) if the list ever gets large.
 

@@ -746,6 +746,11 @@
       "start": 488,
       "end": 497
     },
+    "UChrisGameInstance::FindGlobalSessions": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 361,
+      "end": 386
+    },
     "UChrisGameInstance::JoinSessionCompleted": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 539,
@@ -1076,6 +1081,16 @@
       "start": 27,
       "end": 47
     },
+    "UMainMenuWidget::ContainsProfanity": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 589,
+      "end": 606
+    },
+    "UMainMenuWidget::CreateSessionButtonClicked": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 301,
+      "end": 342
+    },
     "UMainMenuWidget::GoToPage": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 1116,
@@ -1085,6 +1100,16 @@
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 1131,
       "end": 1140
+    },
+    "UMainMenuWidget::JoinSessionButtonClicked": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 492,
+      "end": 506
+    },
+    "UMainMenuWidget::JoinSessionFailed": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 388,
+      "end": 401
     },
     "UMainMenuWidget::LeaderboardsClosed": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
@@ -1121,6 +1146,16 @@
       "start": 564,
       "end": 573
     },
+    "UMainMenuWidget::OpenVirtualKeyboard": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 703,
+      "end": 717
+    },
+    "UMainMenuWidget::SessionEntrySelected": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 508,
+      "end": 521
+    },
     "UMainMenuWidget::SessionNameTooLong": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 576,
@@ -1135,6 +1170,21 @@
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 877,
       "end": 882
+    },
+    "UMainMenuWidget::SwitchToWaitingWidget": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 1096,
+      "end": 1109
+    },
+    "UMainMenuWidget::UpdateLobbyList": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 403,
+      "end": 490
+    },
+    "UMainMenuWidget::VirtualKeyboardCommitted": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 719,
+      "end": 737
     },
     "UMainMenuWidget::WireMultiplayerPageNavigation": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
@@ -1225,6 +1275,31 @@
       "path": "Source/AnimationTesting/Private/Inventory/PA_ShopItem.h",
       "start": 12,
       "end": 60
+    },
+    "USessionEntryWidget::FocusEntry": {
+      "path": "Source/AnimationTesting/Private/Widgets/SessionEntryWidget.cpp",
+      "start": 72,
+      "end": 79
+    },
+    "USessionEntryWidget::InitializeEntry": {
+      "path": "Source/AnimationTesting/Private/Widgets/SessionEntryWidget.cpp",
+      "start": 22,
+      "end": 26
+    },
+    "USessionSearchBarWidget::HandleTextChanged": {
+      "path": "Source/AnimationTesting/Private/Widgets/SessionSearchBarWidget.cpp",
+      "start": 117,
+      "end": 126
+    },
+    "USessionSearchBarWidget::NativeOnPreviewKeyDown": {
+      "path": "Source/AnimationTesting/Private/Widgets/SessionSearchBarWidget.cpp",
+      "start": 56,
+      "end": 77
+    },
+    "USessionSearchBarWidget::SetTextFromKeyboard": {
+      "path": "Source/AnimationTesting/Private/Widgets/SessionSearchBarWidget.cpp",
+      "start": 36,
+      "end": 42
     },
     "USettingsWidget::ChangeTab": {
       "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
@@ -1431,10 +1506,20 @@
       "start": 157,
       "end": 160
     },
+    "UVirtualKeyboardWidget::HandleDone": {
+      "path": "Source/AnimationTesting/Private/Widgets/VirtualKeyboardWidget.cpp",
+      "start": 110,
+      "end": 119
+    },
     "UVirtualKeyboardWidget::HandleKeyClicked": {
       "path": "Source/AnimationTesting/Private/Widgets/VirtualKeyboardWidget.cpp",
       "start": 83,
       "end": 90
+    },
+    "UVirtualKeyboardWidget::OpenKeyboard": {
+      "path": "Source/AnimationTesting/Private/Widgets/VirtualKeyboardWidget.cpp",
+      "start": 47,
+      "end": 58
     },
     "UVolumeSliderWidget::HandleSliderChanged": {
       "path": "Source/AnimationTesting/Private/Widgets/VolumeSliderWidget.cpp",
@@ -1455,6 +1540,11 @@
       "path": "Source/AnimationTesting/Private/Widgets/VolumeSliderWidget.cpp",
       "start": 28,
       "end": 33
+    },
+    "UWaitingWidget::TriggerCancel": {
+      "path": "Source/AnimationTesting/Private/Widgets/WaitingWidget.cpp",
+      "start": 45,
+      "end": 51
     }
   }
 }

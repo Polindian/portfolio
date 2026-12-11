@@ -322,19 +322,96 @@ The `+ 3` is there for LB on the first tab. Without it, the sum is −1, and in 
 
 ### Session search & server browser
 
-<div class="placeholder">GIF / screenshot: Session search & server browser</div>
+<figure class="diagram">
+  <a href="../../diagrams/ui-sessions.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-sessions.svg" alt="Session search and the server browser in fifteen numbered steps. Create a lobby: 1, the first press of Create Lobby shows the name bar and focuses it, disables and dims Create Lobby, and rewires the page's navigation; 2, the bar's NativeOnPreviewKeyDown sees Enter or A before the bar button can turn them into a click, so Enter starts typing in the text box and A opens the on-screen keyboard; 3, when the name changes, OnSearchTextChanged calls NewSessionNameTextChanged, which enables Create Lobby when the name isn't empty and rewires navigation; 4, the second press checks the name is at most 12 characters and contains no blocked words, asks the game instance to create and join the session, and shows the waiting overlay with CREATING LOBBY and CancelSessionCreation bound to Cancel. On-screen keyboard: 5, OpenVirtualKeyboard creates it once, adds it at layer 10, freezes the menu, starts from the bar's text and focuses the home key next tick; 6, every key calls HandleKeyClicked with its label, X deletes, B cancels, it stops at its own limit of 20, and spaces can't start the name; 7, Done broadcasts the trimmed text, SetTextFromKeyboard sets the bar and broadcasts the change itself, and the menu checks the length and words again. The lobby list: 8, every 8 seconds the game instance searches and calls UpdateLobbyList; 9, it saves the session ID of the row with focus, then ClearChildren throws the old rows away; 10, it sorts the results by session ID so the order never shuffles, builds a new row per lobby, tints the selected one and remembers the focused one; 11, if the selected lobby has gone it clears the selection and disables Join, rewires navigation and refocuses the remembered row silently. Select, join, cancel: 12, SessionEntrySelected stores the ID, enables Join and tints exactly one row; 13, JoinSessionWithId starts the join and shows JOINING SESSION with CancelSessionJoin bound to Cancel; 14, B calls TriggerCancel, which presses the Cancel button, so whichever cancel is bound runs; 15, JoinSessionFailed shows a pop-up, returns to the list and restarts the search. Focus is where the controller highlight is; selected is the lobby Join will join; both are found again by session ID after every rebuild." /></a>
+  <figcaption>Create a lobby with one two-stage button, type with a keyboard or an on-screen keyboard, and pick from a list that is rebuilt every 8 seconds without losing your place.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: SessionSearchBarWidget → results → SessionEntryWidget population.
+The multiplayer page is where you create or find a match. Pressing Create Lobby opens a name bar; keyboard players type straight into it, controller players get an on-screen keyboard. Names over 12 characters or containing blocked words are refused with a pop-up. While the lobby is being made, a waiting screen shows "CREATING LOBBY" with a Cancel button. Next to it, a list of open lobbies refreshes every 8 seconds: you can move through it with a controller, select one (it's tinted) and press Join, and the refresh never moves the highlight or changes your selection, unless that lobby has closed. It's the most complex screen in the game, because the page changes under the player while they're using it.
+
+#### The short version
+
+Three ideas explain the whole page:
+
+1. **Focus and selected are different.** Focus is where the controller highlight is: pressing A acts on it. Selected is the lobby you clicked, the one Join will join. You can select a lobby and then move focus to the Join button.
+2. **The list is thrown away and rebuilt on every refresh**, so anything attached to the old rows, the highlight and the tint, is put back afterwards by matching **session IDs**, which stay the same between searches.
+3. **One function owns the page's navigation** and is called after every change: the bar appearing, a letter typed, the list rebuilt.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | First press | [`CreateSessionButtonClicked`](code:UMainMenuWidget::CreateSessionButtonClicked), stage 1: show `SessionNameContainer`, `FocusBar()`, disable and dim Create Lobby, `WireMultiplayerPageNavigation()` | Main menu |
+| 2 | Choose how to type | [`USessionSearchBarWidget::NativeOnPreviewKeyDown`](code:USessionSearchBarWidget::NativeOnPreviewKeyDown): Enter → `InputText->SetKeyboardFocus()`; A → `OnVirtualKeyboardRequested` | Name bar |
+| 3 | A name arrives | Typing → [`HandleTextChanged`](code:USessionSearchBarWidget::HandleTextChanged) → `OnSearchTextChanged` → [`NewSessionNameTextChanged`](code:UMainMenuWidget::NewSessionNameTextChanged): enable Create Lobby if not empty, rewire | Name bar → main menu |
+| 4 | Second press | Stage 2: length check → [`ContainsProfanity`](code:UMainMenuWidget::ContainsProfanity) → `RequestCreateAndJoinSession` → [`SwitchToWaitingWidget`](code:UMainMenuWidget::SwitchToWaitingWidget)`("CREATING LOBBY")` → bind `CancelSessionCreation` | Main menu → game instance |
+| 5 | Open the keyboard | [`OpenVirtualKeyboard`](code:UMainMenuWidget::OpenVirtualKeyboard): create once, layer 10, freeze the menu, [`OpenKeyboard`](code:UVirtualKeyboardWidget::OpenKeyboard) with the bar's text | Main menu → keyboard |
+| 6 | Type | Every key → [`HandleKeyClicked`](code:UVirtualKeyboardWidget::HandleKeyClicked)`(Label)`; X → delete; B → cancel | Keyboard |
+| 7 | Done | [`HandleDone`](code:UVirtualKeyboardWidget::HandleDone) → `OnCommitted` → [`VirtualKeyboardCommitted`](code:UMainMenuWidget::VirtualKeyboardCommitted) → [`SetTextFromKeyboard`](code:USessionSearchBarWidget::SetTextFromKeyboard) → check length and words | Keyboard → main menu |
+| 8 | Search | Game instance timer (8 s) → [`FindGlobalSessions`](code:UChrisGameInstance::FindGlobalSessions) → `OnGlobalSessionSearchCompleted` → [`UpdateLobbyList`](code:UMainMenuWidget::UpdateLobbyList) | Game instance → main menu |
+| 9 | Note, then clear | Find the row with user focus, save its session ID → `ClearChildren()` | Main menu |
+| 10 | Build sorted rows | `Sort` by session ID → a new [`USessionEntryWidget`](code:USessionEntryWidget::InitializeEntry) per lobby → tint the selected ID, remember the focused ID | Main menu |
+| 11 | Put your place back | Selection gone → clear it, Join off → `WireMultiplayerPageNavigation()` → [`FocusEntry(false)`](code:USessionEntryWidget::FocusEntry) | Main menu → row |
+| 12 | Select a lobby | Row click → [`SessionEntrySelected`](code:UMainMenuWidget::SessionEntrySelected): store the ID, Join on, `SetSelectedVisual` on every row | Row → main menu |
+| 13 | Join | [`JoinSessionButtonClicked`](code:UMainMenuWidget::JoinSessionButtonClicked) → `JoinSessionWithId` → `SwitchToWaitingWidget("JOINING SESSION")` → bind `CancelSessionJoin` | Main menu → game instance |
+| 14 | B or Cancel | `NativeOnKeyDown` → [`TriggerCancel`](code:UWaitingWidget::TriggerCancel) → the Cancel button's `OnMenuButtonClicked` → whichever cancel is bound | Waiting overlay |
+| 15 | Join failed | [`JoinSessionFailed`](code:UMainMenuWidget::JoinSessionFailed) → pop-up → back to the list → `StartGlobalSessionSearch()` | Main menu |
 
 #### How it works
 
-TODO
+**One button, two stages** – Create Lobby has two jobs depending on whether the name bar is showing. The first press only **reveals** the bar: it focuses it, greys out Create Lobby (disabled and 50% opacity) and rewires the page so the stick can reach the bar. The second press, once there's a name, actually creates the lobby. One button instead of "Create" and "Confirm" keeps the layout simple, and because the button is disabled while the name is empty, the second stage can't happen without a name.
+
+**Checks before anything is sent** – on the second press the name is checked first, in order: at most 12 characters, then no blocked words. If either fails, a pop-up explains why and focus goes back to the bar to fix it; nothing reaches the online services. Only a valid name calls `RequestCreateAndJoinSession` on the game instance (see Networking for what that does).
+
+**The blocked-word check** – `ContainsProfanity` first strips everything that isn't a letter and lowercases the rest, so "B-a-D", "b a d" and "BAD" all become "bad". Then it checks whether any word from a list of about 400 (in `DefaultGame.ini`) appears **anywhere inside** it. That catches disguised words, but it also blocks innocent names that happen to contain a short blocked word: "Assassin" (one of my own heroes), "Classic", "Pass", "Title". This is known as the Scunthorpe problem, and it's on my list to fix.
+
+**Keyboard or controller: catching the key first** – the bar is two widgets in one: an invisible `BarButton`, so the bar can be highlighted like any other button, and the text box, `InputText`. A `UButton` treats Enter and A as "click me": it uses the key up and returns `Handled`, so the key never travels any further. A click also wouldn't say **which** key was pressed, and the bar needs to know: Enter should start typing in the text box, but A, from a controller, should open the on-screen keyboard. So the bar uses `NativeOnPreviewKeyDown`. Normal key events travel **up** from the focused widget to its parents; **preview** events travel **down** from the parents to the focused widget, so the bar, the parent, sees Enter or A **before** its button does, handles it itself and returns `Handled`. No "is this player on a controller?" check is needed: Enter only exists on a keyboard and A only on a controller, so the key itself says which device it came from.
+
+**Telling the page a name has arrived** – the main menu listens to the bar's `OnSearchTextChanged`. Its handler, `NewSessionNameTextChanged`, turns Create Lobby on when there's a name, off when it's empty, and rewires the navigation (the bar's Left rule may only point at Create Lobby while it's enabled; see Keyboard & controller navigation). Typing in the text box fires it through `HandleTextChanged`. The on-screen keyboard sets the text with `SetText`, which doesn't reliably fire the change event, so `SetTextFromKeyboard` broadcasts it **itself**. Without that broadcast, a controller player could type a name and press Done, and Create Lobby would stay greyed out, with no way to create the lobby.
+
+**The on-screen keyboard** – it's an overlay like settings: created once, added at layer 10, with the menu behind frozen (`HitTestInvisible`). It starts from whatever is already in the bar, so reopening it to fix a name keeps what you typed. Every key is a reusable menu button, and they all bind to **one** `HandleKeyClicked`, which receives the key's label ("A", "B", "7"…) through the button's label click event (see Reusable widgets). X deletes, B cancels, space can't start a name, and Done trims trailing spaces, broadcasts the name and closes. The main menu then checks the length and words again, because the keyboard allows up to 20 characters but the bar allows 12. That mismatch means a controller player can type a name that will be refused; giving the keyboard the bar's limit is on my list.
+
+**The waiting overlay: one Cancel button, two jobs** – the same waiting overlay is used for "CREATING LOBBY" and "JOINING SESSION". `SwitchToWaitingWidget` shows it and returns the Cancel button's click event after **clearing** it (the same clear-and-return pattern as the pop-up in Pages & overlays). Creating binds `CancelSessionCreation`; joining binds `CancelSessionJoin`. So the Cancel button always knows the right thing to do **right now**.
+
+**B "presses" the Cancel button** – when B is pressed with the waiting overlay up, `TriggerCancel` broadcasts the Cancel button's own click event instead of calling a cancel function directly. Whatever is bound at that moment runs, so clicking Cancel and pressing B can never behave differently. If B called `CancelSessionCreation` directly, pressing B while **joining** would try to cancel a creation that isn't happening: the overlay would hide, the join would carry on, and a moment later you'd be taken into the lobby you thought you'd cancelled. Every new kind of wait would also need its own branch in B's code. This way, each wait decides its cancel behaviour in one place: the line that opens it.
+
+**Where the list comes from** – the game instance runs a repeating 8-second timer that searches for open sessions and broadcasts the results. The main menu listens, and every broadcast calls `UpdateLobbyList` with the latest results. Searching is the game instance's job because it survives level changes and owns all the online calls; the menu only displays what it's given.
+
+**Rebuild instead of update** – working out which lobbies were added, removed or renamed since the last search would be fiddly and easy to get wrong. `UpdateLobbyList` does something simpler: it throws every row away (`ClearChildren()`) and builds a fresh row for each result. The cost is that anything attached to the old rows is lost, the focus highlight and the selected tint, so the function puts both back:
+
+1. **Write down where you were.** Before clearing, it loops through the old rows, finds the one with focus and saves its **session ID**. Not a pointer: after `ClearChildren()` the old row is gone and soon deleted, and even if it weren't, it's the wrong row, because the new list will have a **new** row for the same lobby. The ID is the same in both lists, so it's the only reliable way to find "the same lobby" again. The selected lobby's ID is already stored in `CurrentSelectedSessionId`, which belongs to the menu rather than to a row, so it survives the clear.
+2. **Clear the list.**
+3. **Build new rows, sorted.** The results are sorted by session ID first. IDs are long random-looking strings, so this isn't by age; it just makes the order **the same every time**. EOS returns results in any order, so without sorting the lobbies would shuffle every 8 seconds and the one you were about to press would jump somewhere else. For each new row, two questions: is this the **selected** ID? Then tint it and note that the selection still exists. Is it the **focused** ID? Then remember this new row.
+4. **Put your place back.** If the selected lobby wasn't in the results, it has closed: the selection is cleared and **Join is disabled**, so you can't try to join a lobby that no longer exists. The navigation is rewired, because the new rows have no rules yet. Then the remembered row gets focus back with `FocusEntry(false)`, silently, because nothing was navigated; a sound every 8 seconds would sound like a fault.
+
+**Why this matters most for controller players** – a mouse player's highlight follows the mouse: move it slightly and hovering focuses whatever is underneath. A controller player has **only** focus. Without the refocus, every refresh would remove the row they were on, leave nothing highlighted and lose their place in the list. One gap remains: if the lobby you're **focused** on closes, there's no row to give focus back to. Falling back to the row in the same position, or to Create Lobby when the list is empty, is on my list.
+
+**Selecting a lobby** – clicking a row sends its session ID to `SessionEntrySelected`, which stores it, enables Join, and calls `SetSelectedVisual` on **every** row, true only for the matching ID, so exactly one row is ever tinted. It's the same idea as the quality options in Reusable widgets: the menu owns the value, and the rows only display it.
+
+**When a join fails** – `JoinSessionFailed` hides the waiting overlay and shows a "COULD NOT JOIN THIS SESSION" pop-up. Closing it returns to the multiplayer page and restarts the search, so the list is fresh.
+
+**Testing without servers** – `PopulateDebugSessionEntries` fills the list with ten fake lobbies, so I can test scrolling and controller navigation through a long list without running ten servers. A flag stops the real search from clearing the fake list.
+
+**Links to other sections**
+
+- **Pages & overlays** (above) – the waiting overlay, pop-ups and the clear-and-return event.
+- **Reusable widgets** (above) – the label click event that the on-screen keyboard is built on, and the sticky-note focus sound used by `FocusEntry`.
+- **Keyboard & controller navigation** (above) – `WireMultiplayerPageNavigation` and why it never points at a disabled Create Lobby.
+- **[Networking](../networking-and-replication/)** – what searching, creating and joining do on EOS and the coordinator, and the bugs that came with them.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **One two-stage Create button** – a simpler layout, and the disabled state makes "create with no name" impossible rather than something to check for.
+- **Validate in the UI, before the network** – a bad name costs a pop-up, not a round trip to the online services.
+- **Preview key events for the bar** – it's the only point where I can tell Enter from A before the button turns them into a plain click.
+- **Rebuild the list, then restore focus and selection by ID** – far simpler than diffing old and new results, and IDs are the one thing that stays the same between searches.
+- **Sort the results** – a list that never reorders itself under the player.
+- **Cancel through the button** – B and Cancel can never disagree, and each wait sets its own cancel in one line.
+- **The game instance searches, the menu displays** – the online logic lives in one place that survives level changes; the menu can be rebuilt freely.
 
 ### Leaderboard overlay
 
