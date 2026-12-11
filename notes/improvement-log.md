@@ -35,6 +35,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **UI code tidy-ups** from the code-quality review (see "UI code quality review" under UI): `TGuardValue` for the focus-sound flag, a `GetOrCreateWidget<T>` template, split `UMainMenuWidget`, named ZOrder and tab constants, remove the duplicate `SetVisibility` line and the commented-out joinable check.
 - **Leaderboard improvements** (see "Leaderboard findings" under UI): highlight your own row by PUID, a final tie-breaker so equal players don't swap, and a loading state on the first open.
 - **Controller focus safety net:** when a controller key reaches the player controller because no widget took it, put focus back on the current screen's default button (see "Focus safety net" under UI).
+- **Value gauge ticking:** only tick while the damage trail is draining (see "Value gauges tick every frame" under UI). Measure first.
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -350,4 +351,14 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - Each screen provides its default: a small virtual such as `GetDefaultFocusTarget()` on the main menu (current page's top button), settings, leaderboard (first row), pause menu and shop. CommonUI's activatable widgets work the same way with `GetDesiredFocusTarget`.
 - Keep the specific fixes as well (lobby refocus fallback, leaderboard `IsInViewport` check): the safety net is a backstop, not a replacement.
 - Test: force focus loss (e.g. close the focused lobby from another client), then press a direction on the controller and check the default button lights up.
+
+## UI: Value gauges tick every frame
+
+**Found:** 11 Dec 2026, UI page part 6.
+
+**What happens:** `UValueGauge::NativeTick` runs every frame on every health and mana bar, on the HUD and over every character's head, and almost always returns on its first `if`. Each call is tiny, but UMG widget ticking has its own per-widget cost, and the number of bars grows with every hero and skeleton on screen.
+
+**Measure first:** check the cost with Unreal Insights (`-trace=cpu`, look for Slate / UMG tick time) in a full match with all skeletons spawned. Only change it if it shows up.
+
+**Fix (if worth it):** set the gauge's Tick Frequency to Never in the Widget Blueprint and drain the trail with a looping timer instead: start it in `SetValue` when damage is taken, clear it in the drain step once `DamageBarPercent` reaches `TargetPercent`. Then idle bars cost nothing.
 
