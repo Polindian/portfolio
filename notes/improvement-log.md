@@ -33,6 +33,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Refocus fallback** when the focused session disappears from the list (see "Focus lost when the focused lobby closes" under UI).
 - **Profanity filter false positives:** "Assassin", "Classic", "Pass" and "Title" are blocked (see "Profanity check blocks innocent names" under UI).
 - **UI code tidy-ups** from the code-quality review (see "UI code quality review" under UI): `TGuardValue` for the focus-sound flag, a `GetOrCreateWidget<T>` template, split `UMainMenuWidget`, named ZOrder and tab constants, remove the duplicate `SetVisibility` line and the commented-out joinable check.
+- **Leaderboard improvements** (see "Leaderboard findings" under UI): highlight your own row by PUID, a final tie-breaker so equal players don't swap, and a loading state on the first open.
+- **Controller focus safety net:** when a controller key reaches the player controller because no widget took it, put focus back on the current screen's default button (see "Focus safety net" under UI).
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -326,4 +328,26 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Magic numbers** – ZOrders 10, 20, 150, 160, 200, 210, 1000 and the AV tab index `2` are written inline. Named constants (e.g. `UI::ZOrder::Overlay`) or an enum for tabs would explain themselves and stop two places drifting apart.
 - **Small leftovers** – `SessionNameContainer->SetVisibility(ESlateVisibility::Visible);` is written twice in a row in `CreateSessionButtonClicked`; the `IsSessionJoinable` filter in `UpdateLobbyList` is commented out (decide whether it's needed, then delete or restore it).
 - **Copying the search results** – `UpdateLobbyList` copies the whole results array to sort it every 8 s. With a handful of lobbies that's fine; only worth changing (sort pointers, like `AssignRanks`) if the list ever gets large.
+
+## UI: Leaderboard findings
+
+**Found:** 11 Dec 2026, UI page part 5.
+
+- **"You" highlight is half-built** – `ULeaderboardEntryWidget::InitializeEntry` takes `bIsLocalPlayer` and has a `LocalPlayerHighlight` image, but `ULeaderboardWidget::AppendPage` always passes `false`. The coordinator's `/Leaderboard` response only sends names, and names aren't unique and can change. Fix: add the `puid` to each entry in `GetLeaderboardEntries` (it's already the primary key in `leaderboard_db.py`), add `Puid` to `FLeaderboardEntry`, and pass `Entry.Puid == <my EOS product user ID>`. Optional extra: if you're outside the top 100 (`MAX_LEADERBOARD_ROWS`), have the server also return your own rank and pin it as a last row.
+- **No final tie-breaker** – `FLeaderboardEntry::SortLeaderboard` compares wins, then win rate, then K/D. Two players equal on all three compare as equal, and `TArray::Sort` isn't stable, so they can swap places between opens. Add a last rule (name, or PUID) so the order is always the same; match it in the Python `SortKey`.
+- **Empty first open** – `OpenLeaderboard` shows `AllEntries` straight away and refreshes when the HTTP answer arrives. The widget is created once per main menu, so the first open after the menu loads (including after every match) shows an empty board until the answer comes back. Either keep the last result in the game instance so it survives level changes, or show a small "LOADING" text while `AllEntries` is empty.
+- **Ranking rules written twice** – the same wins → win rate → K/D order is in C++ (`SortLeaderboard`) and Python (`SortKey`). Keeping the client sort is a good safety net, but a rule change has to be made in both places; note it next to both.
+- **Misleading comment** – `InitializeEntry` says "recycled rows never start glowing", but rows aren't recycled: `RebuildFromScratch` destroys them and `AppendPage` makes new ones.
+
+## UI: Focus safety net
+
+**Idea:** 11 Dec 2026, UI page part 5. Several bugs found this tab end the same way: focus is lost (the focused lobby closes, a late leaderboard answer, a rule pointing at a disabled button) and a controller player has nothing highlighted.
+
+**Better than a 5-second timer:** a timer would move focus when the player hasn't pressed anything, possibly with a sound, and might fight a mouse player. Instead, react to the moment it matters: the player presses a controller key and **no widget takes it**.
+
+- When nothing has focus, a key press isn't handled by any widget, so it falls through to the player controller. As far as I know, overriding `APlayerController::InputKey` (or binding a "menu navigate" Enhanced Input action) in `AMenuPlayerController` and `AChrisPlayerController` would see exactly those keys.
+- If the key is a gamepad key (`FKey::IsGamepadKey()`) or an arrow key, and nothing has user focus (`FSlateApplication::Get().GetUserFocusedWidget(0)` is null or the game viewport), ask the screen on top for its default button and focus it silently. The press that "did nothing" now lands the highlight somewhere sensible.
+- Each screen provides its default: a small virtual such as `GetDefaultFocusTarget()` on the main menu (current page's top button), settings, leaderboard (first row), pause menu and shop. CommonUI's activatable widgets work the same way with `GetDesiredFocusTarget`.
+- Keep the specific fixes as well (lobby refocus fallback, leaderboard `IsInViewport` check): the safety net is a backstop, not a replacement.
+- Test: force focus loss (e.g. close the focused lobby from another client), then press a direction on the controller and check the default button lights up.
 

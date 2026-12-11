@@ -415,19 +415,114 @@ The numbers match the diagram.
 
 ### Leaderboard overlay
 
-<div class="placeholder">GIF / screenshot: Leaderboard overlay</div>
+<figure class="diagram">
+  <a href="../../diagrams/ui-leaderboard.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-leaderboard.svg" alt="The leaderboard overlay in thirteen numbered steps. Open: 1, LeaderboardsClicked creates the overlay once, adds it at layer 10, freezes the main menu and remembers which button opened it; 2, FetchLeaderboard sends an HTTP GET to the coordinator's /Leaderboard and returns straight away, because the answer comes later; 3, RebuildFromScratch shows whatever AllEntries already holds, the last answer or nothing on the first open, and the open animation plays; 4, on the next tick the top row is focused. The answer arrives: 5, the coordinator reads its SQLite players table, sorts by wins, then win rate, then K/D, and sends the top 100 as JSON; 6, LeaderboardFetched parses the reply and broadcasts OnLeaderboardFetched with success and the entries; 7, a failed fetch keeps the old board, otherwise SetLeaderboardData copies the entries, sorts them again and rebuilds the rows; 8, focus is put back only if the board is still open and not closing. Rows twenty at a time: 9, AppendPage sets End to the smaller of Next plus 20 and the number of entries, makes rows Next to End minus 1 with rank i plus 1, then sets Next to End; 10, for the mouse, scrolling within 200 pixels of the bottom loads the next page; 11, for a controller, focusing a row within three of the last loaded one loads the next page, because moving down by focus fires no scroll event. One row and closing: 12, InitializeEntry fills the rank, name, wins, win percentage and K/D, uses gold, silver and bronze backgrounds for ranks one to three, and mouse enter moves focus; 13, B calls CloseLeaderboard, which is ignored if already closing, plays the close animation, removes itself and broadcasts OnLeaderboardClosed, and the main menu focuses the button that opened it." /></a>
+  <figcaption>The board shows what it already has, asks the coordinator for fresh data, and swaps it in when the answer arrives; rows are made 20 at a time as the player scrolls or moves down.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: sorting, paging, animations.
+The leaderboard opens from the main page or the multiplayer page. It drops in with a bounce and shows the top 100 players, with each player's rank, name, wins, win percentage and K/D, and gold, silver and bronze rows for the top three. The numbers come from my coordinator server, which records every match result. It can be scrolled with the mouse or moved through row by row with a controller, and B or Backspace sends it back up off the screen, returning the highlight to the button that opened it.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Open the overlay | [`LeaderboardsClicked`](code:UMainMenuWidget::LeaderboardsClicked): create once, `AddToViewport(10)`, freeze the menu → `OpenLeaderboard` | Main menu |
+| 2 | Ask the server | [`OpenLeaderboard`](code:ULeaderboardWidget::OpenLeaderboard) → [`FetchLeaderboard`](code:UChrisGameInstance::FetchLeaderboard): HTTP GET to `/Leaderboard`, returns straight away | Leaderboard → game instance |
+| 3 | Show last known rows | [`RebuildFromScratch`](code:ULeaderboardWidget::RebuildFromScratch) from `AllEntries` → `PlayAnimation(Anim_Open)` | Leaderboard |
+| 4 | Focus the top row | Next tick → [`FocusFirstEntry`](code:ULeaderboardWidget::FocusFirstEntry) | Leaderboard |
+| 5 | Server picks the top 100 | Coordinator: read the SQLite `players` table, sort by wins → win rate → K/D, keep 100, send JSON | Coordinator |
+| 6 | Read the reply | [`LeaderboardFetched`](code:UChrisGameInstance::LeaderboardFetched): check the response, parse the JSON → `OnLeaderboardFetched(bSuccess, Entries)` | Game instance |
+| 7 | Keep or replace | [`HandleLeaderboardFetched`](code:ULeaderboardWidget::HandleLeaderboardFetched): failed → return; otherwise [`SetLeaderboardData`](code:ULeaderboardWidget::SetLeaderboardData): copy, `Sort(FLeaderboardEntry::SortLeaderboard)`, rebuild | Leaderboard |
+| 8 | Refocus, if still open | `if (IsInViewport() && !bClosing)` → next tick → `FocusFirstEntry` | Leaderboard |
+| 9 | Make the next page | [`AppendPage`](code:ULeaderboardWidget::AppendPage): `End = FMath::Min(NextIndexToLoad + PageSize, AllEntries.Num())`, a row per index, rank `i + 1` | Leaderboard |
+| 10 | Mouse: near the end | `OnUserScrolled` → [`HandleScrolled`](code:ULeaderboardWidget::HandleScrolled): within 200 px of the bottom → `AppendPage` | Leaderboard |
+| 11 | Controller: near the last row | Row focus → `OnRowFocused` → [`HandleRowFocused`](code:ULeaderboardWidget::HandleRowFocused): within 3 of the last loaded row → `AppendPage` | Row → leaderboard |
+| 12 | Fill a row | [`InitializeEntry`](code:ULeaderboardEntryWidget::InitializeEntry): rank, name, wins, win %, K/D, row texture; [`NativeOnMouseEnter`](code:ULeaderboardEntryWidget::NativeOnMouseEnter) → focus | Row |
+| 13 | Close | [`NativeOnKeyDown`](code:ULeaderboardWidget::NativeOnKeyDown) → [`CloseLeaderboard`](code:ULeaderboardWidget::CloseLeaderboard) → `Anim_Close` → [`HandleCloseAnimFinished`](code:ULeaderboardWidget::HandleCloseAnimFinished): `RemoveFromParent`, `OnLeaderboardClosed` → `LeaderboardsClosed` focuses the opener | Leaderboard → main menu |
 
 #### How it works
 
-TODO
+**An overlay like the others** – the leaderboard is opened the same way as settings (see Pages & overlays): created the first time and kept, added at layer 10, with the menu behind it frozen, and the button that opened it remembered so focus can go back to it. The main menu binds `OnLeaderboardClosed` once, when it creates the widget.
+
+**Data that arrives later** – the numbers live on my coordinator server, not in the game, so they're fetched over the internet with an HTTP request. `ProcessRequest()` **sends** the request and returns immediately; it doesn't wait. The answer arrives later, usually within a fraction of a second, and Unreal then calls `LeaderboardFetched`. Waiting for it would freeze the whole game until the server replied, so the board doesn't wait either:
+
+1. `OpenLeaderboard` asks for fresh data, then **straight away** builds rows from whatever `AllEntries` already holds. Because the widget is created once and kept, that's the answer from the last time the board was opened.
+2. When the answer arrives, `HandleLeaderboardFetched` swaps the new data in and rebuilds the rows.
+
+The board appears instantly, and the numbers update a moment later if anything changed. On the **first** open, `AllEntries` is still empty, so the board is blank until the first answer arrives. The leaderboard belongs to the main menu, so this also happens on the first open after every return from a match. Keeping the last answer in the game instance, which survives level changes, or showing "LOADING" while the board is empty, is on my list.
+
+**A failed fetch keeps the old board** – if the server doesn't answer, or answers with something unexpected, `LeaderboardFetched` broadcasts `false` and the leaderboard simply returns. A brief internet blip shouldn't wipe out perfectly good data: old but real numbers are more useful than an empty box.
+
+**Refocusing only if the board is still open** – rebuilding replaces every row, so the row that had focus is gone and focus has to be put back. But the answer can arrive **after** the player has closed the board:
+
+1. The player opens the board and presses B straight away. The close animation plays, the board removes itself, and the main menu puts focus back on the Leaderboards button.
+2. **Then** the answer arrives.
+3. Without the check, `FocusFirstEntry` would take focus away from the main menu's button and give it to a row on a board that's sliding away or already gone, leaving a controller player with nothing highlighted.
+
+`if (IsInViewport() && !bClosing)` means "only put focus back if the board is open and not on its way out".
+
+**Making rows 20 at a time** – the coordinator sends up to 100 players. Creating 100 row widgets at once would be wasted work, because most players only look at the top of the board, so rows are made 20 at a time and more are added just before you reach the bottom. `NextIndexToLoad` is where the next page **starts**; `End` is **one past** the last row of that page. The loop is `i < End`, so it stops **before** `End`. With 45 players:
+
+| Call | `NextIndexToLoad` | `End = Min(Next + 20, 45)` | Rows made |
+|---|---|---|---|
+| 1 | 0 | 20 | 0 to 19 (20 rows) |
+| 2 | 20 | 40 | 20 to 39 (20 rows) |
+| 3 | 40 | 45 | 40 to 44 (5 rows) |
+| 4 | 45 | 45 | none: `45 < 45` is false |
+
+`FMath::Min` stops the last page at the real end: without it, call 3 would have `End = 60` and try to read players 45 to 59, which don't exist. After every call, `NextIndexToLoad` becomes `End`, ready for the next page.
+
+**Two ways to ask for more** – the mouse and the controller move through the list differently, so there are two triggers:
+
+- **Mouse:** the scroll box's `OnUserScrolled` event fires when the wheel turns or the scroll bar is dragged. When the list is within 200 px of the bottom, the next page is added, early enough that the player never sees the list end.
+- **Controller:** moving down row by row moves **focus**, and the list scrolls to keep the focused row visible, but that kind of scrolling doesn't fire `OnUserScrolled`. So each row broadcasts its index when it gets focus, and when you're within 3 rows of the last loaded one, the next page is added.
+
+**The data keeps raw counts** – `FLeaderboardEntry` stores wins, losses, kills and deaths, not the win percentage and K/D shown on screen. Those are worked out when needed, and rounded only for display. Sorting needs the true values: two players at 67.2% and 67.7% would both show "67%", but they shouldn't be ranked as equal.
+
+**Decimals and dividing by zero** – `GetWinRate` turns the wins into a decimal (`(float)Wins`) before dividing. With whole numbers, C++ doesn't round, it **chops off** everything after the decimal point: 26 kills / 10 deaths would be 2, not 2.6. For win rate it's worse: wins can never be more than games played, so the answer is always below 1 and would be chopped to 0. Everyone who had lost even once would show 0%. Both functions also check for zero first. Dividing a whole number by zero crashes the game, and dividing a decimal by zero gives "infinity" or "not a number" (NaN), which would show on screen as "inf" or "nan%" and break the sort, because NaN isn't bigger or smaller than anything. So a player with no games has a 0% win rate, and a player with no deaths has a K/D equal to their kills.
+
+**How players are ranked** – `SortLeaderboard` is a comparison function: it returns true when A should be placed above B. It works like a referee with three rules, in order:
+
+1. More wins is higher.
+2. If wins are equal, a higher win percentage is higher.
+3. If that's equal too, a higher K/D is higher.
+
+If all three are equal, it says neither is higher, and the sort doesn't promise which comes first, so two identical players could swap places between opens. A final tie-breaker that's never equal, such as the name, is on my list.
+
+**Why the list is sorted twice** – the coordinator sorts the players with the same three rules before sending them, and the game sorts them again in `SetLeaderboardData`. They're sorted for different reasons:
+
+- **The server has to sort** to know **which** 100 players to send. You can't pick the top 100 without putting everyone in order first.
+- **The widget sorts so it never depends on where its data came from.** I built and tested the leaderboard with fake data first, using `PopulateDebugEntries` to fill it with 20 fake players, before real match results were plugged in. `SetLeaderboardData` was written as the one way to give the board its data ("hand it the full dataset and it pages through it"), so the debug fill, the server and anything I add later all go through it, and the widget makes sure the order is right itself. Sorting 100 rows costs nothing.
+
+The cost is that the ranking rules exist in two places, in C++ and in Python, so changing them means changing both.
+
+**The rank comes from the row's position** – the data has no rank in it. `AppendPage` gives each row `i + 1`, its position in the sorted list: index 0 is rank 1. That's why the sort matters so much. Without it, whoever happened to be first in the data would get rank 1 and the gold row, not the best player. `InitializeEntry` then formats the row: `%02d` prints the rank as two digits (01, 02…), the win rate is rounded to a whole percent, and K/D is shown to two decimal places. Ranks 1, 2 and 3 get the gold, silver and bronze backgrounds.
+
+**One highlight for every device** – like the menu button, a row doesn't light up on mouse hover by itself. `NativeOnMouseEnter` gives the row **focus**, and the glow is turned on in `NativeOnAddedToFocusPath`, so the mouse and the controller always highlight the same row (see Reusable widgets). That same focus event is what reports the row's index for the controller paging trigger.
+
+**Closing, once** – B and Backspace are handled by the leaderboard itself: the focused row doesn't use them, so they travel up to the leaderboard's `NativeOnKeyDown` (see Keyboard & controller navigation). `CloseLeaderboard` sets `bClosing` and ignores any further presses, so mashing B can't restart the close animation. When the animation finishes, the board removes itself and broadcasts `OnLeaderboardClosed`; the main menu unfreezes and focuses the button that opened it.
+
+**Your own row, not finished yet** – each row has a `LocalPlayerHighlight` image to make your own entry stand out, but `AppendPage` always passes `false`, so it never shows. To finish it, the game has to know which entry is **you**. Names won't do it, because two players can share a name and names can change. Each player's EOS product user ID can: the coordinator already stores it as the key for every player, so it only needs to send it with each entry, and the row compares it with the logged-in player's ID. If you're outside the top 100, the server could also send your own rank to pin at the bottom.
+
+**Links to other sections**
+
+- **Pages & overlays** (above) – create once, freeze the menu, return focus to the opener.
+- **Reusable widgets** (above) – the focus-driven highlight the rows share.
+- **Session search & server browser** (above) – the same rebuild-and-refocus idea on a list that refreshes every 8 seconds.
+- **Online backend** – the coordinator, the SQLite database and how match results are recorded.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Show what I have, then update** – the board opens instantly instead of waiting on the network, and a failed request leaves good data on screen.
+- **Check the board is still open before refocusing** – an answer that arrives late must never steal focus from the menu.
+- **Page the rows** – the board only pays for what the player looks at, and it keeps working if the 100-player limit ever goes up.
+- **Two paging triggers** – the mouse scrolls; a controller moves focus. Each needs its own signal.
+- **Raw counts, rounding only for display** – the sort always works with the true values.
+- **One way in for data, sorted on arrival** – I could build and test the board with fake data first, and it never depends on its source being sorted.
 
 ## How it connects
 

@@ -741,6 +741,11 @@
       "start": 665,
       "end": 693
     },
+    "UChrisGameInstance::FetchLeaderboard": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 896,
+      "end": 904
+    },
     "UChrisGameInstance::FindCreateSessionCompleted": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 488,
@@ -765,6 +770,11 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 500,
       "end": 537
+    },
+    "UChrisGameInstance::LeaderboardFetched": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 906,
+      "end": 945
     },
     "UChrisGameInstance::RequestCreateAndJoinSession": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
@@ -1021,6 +1031,71 @@
       "start": 137,
       "end": 149
     },
+    "ULeaderboardEntryWidget::InitializeEntry": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardEntryWidget.cpp",
+      "start": 8,
+      "end": 37
+    },
+    "ULeaderboardEntryWidget::NativeOnMouseEnter": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardEntryWidget.cpp",
+      "start": 52,
+      "end": 56
+    },
+    "ULeaderboardWidget::AppendPage": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 102,
+      "end": 122
+    },
+    "ULeaderboardWidget::CloseLeaderboard": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 163,
+      "end": 174
+    },
+    "ULeaderboardWidget::FocusFirstEntry": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 60,
+      "end": 70
+    },
+    "ULeaderboardWidget::HandleCloseAnimFinished": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 149,
+      "end": 153
+    },
+    "ULeaderboardWidget::HandleLeaderboardFetched": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 72,
+      "end": 85
+    },
+    "ULeaderboardWidget::HandleRowFocused": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 155,
+      "end": 161
+    },
+    "ULeaderboardWidget::HandleScrolled": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 125,
+      "end": 134
+    },
+    "ULeaderboardWidget::NativeOnKeyDown": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 136,
+      "end": 147
+    },
+    "ULeaderboardWidget::OpenLeaderboard": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 34,
+      "end": 58
+    },
+    "ULeaderboardWidget::RebuildFromScratch": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 94,
+      "end": 99
+    },
+    "ULeaderboardWidget::SetLeaderboardData": {
+      "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
+      "start": 87,
+      "end": 92
+    },
     "ULobbyWidget::CharacterDefinitionsLoaded": {
       "path": "Source/AnimationTesting/Private/Widgets/LobbyWidget.cpp",
       "start": 285,
@@ -1110,6 +1185,11 @@
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 388,
       "end": 401
+    },
+    "UMainMenuWidget::LeaderboardsClicked": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 884,
+      "end": 900
     },
     "UMainMenuWidget::LeaderboardsClosed": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
