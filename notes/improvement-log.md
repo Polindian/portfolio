@@ -48,6 +48,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **End-of-match skeleton deaths:** play staggered deaths instead of making skeletons vanish; keep it cheap (see "AI: Target cap and dodge margin").
 - **Per-skeleton re-check timer (bug):** move `TargetReevalTimer` into node memory; it is shared by every skeleton (see "AI: Shared service timer").
 - **Attack task waits for the combo:** make the AI attack task stay InProgress until the combo ends, instead of pressing again on every tree pass (see "AI: Attack presses mid-combo").
+- **Skeleton sword starts equipped:** give the sword equip component a "start equipped" option for skeletons and delete the 0.5 s tag timer in `OnPossess`.
+- **Editor check, skeleton initial effects order:** `GE_FullStatAI` is index 0 and `GE_Init_Skeleton` index 1; if FullStat sets Health = MaxHealth, it runs before MaxHealth is set. Swap them unless Init also sets Health.
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -508,3 +510,15 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **Fix:** make the task latent: on `ExecuteTask`, press, bind to the ASC's `OnAbilityEnded` for the combo's spec, and return `InProgress`; call `FinishLatentTask(Succeeded)` when it ends (and handle `AbortTask`). The tree then waits for each swing instead of spamming presses, and the dodge gate (aborts Both) can still interrupt it. Optional: send the combo-advance gameplay events from the task if skeletons should chain combos by "pressing" like players.
 
 **Check in the editor:** the skeleton's combo montage sections (Montage Sections panel), to confirm combo01 links to combo02.
+
+## AI: Smarter attack task (design)
+
+**Asked for:** 14 Dec 2026 (Christopher): stay InProgress through the combo, and only go from combo01 to combo02 if the same hero is still in range.
+
+1. New task `UBTTask_ComboAttack` (or extend `UBTTask_SendInputToAbilitySystem`) with node memory: `struct FComboAttackMemory { TWeakObjectPtr<AActor> Target; FGameplayAbilitySpecHandle ComboHandle; };` and `GetInstanceMemorySize()`.
+2. `ExecuteTask`: read `Target` from the blackboard, store it, release + press `BasicAttack`, find the combo's spec handle (`FindAbilitySpecFromInputID`), bind to the ASC's `OnAbilityEnded`, set `bNotifyTick = true`, return `InProgress`.
+3. `TickTask`: if the stored target is valid, still the blackboard target, alive, and within `AttackRange` (an `EditAnywhere` float, capsule to capsule), send `BasicAttackInputPressed` / `BasicAttack1InputPressed` to the pawn with `SendGameplayEventToActor`, exactly as `AChrisPlayerCharacter::HandleAbilityInput` does. `UGA_Combo` already ignores the event outside its combo window (`NextComboName == NAME_None`) and checks the section, so sending it each tick is safe. Out of range or a new target: send nothing.
+4. In the skeleton's combo montage, unlink combo01 → combo02 (Montage Sections panel) so the combo ends after one swing unless the event commits the second.
+5. On the combo ending: `FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded)` and unbind.
+6. `AbortTask` (e.g. the dodge gate aborts Both): `CancelAbilityHandle(ComboHandle)`, unbind, return `Aborted`.
+7. Test: a hero steps out of range after the first swing (no second swing); stays in range (both swings); a heavy attack starts mid-combo (the skeleton cancels and dodges).

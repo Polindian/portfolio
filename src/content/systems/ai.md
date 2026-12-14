@@ -279,19 +279,107 @@ Every skeleton builds its own list, so they all have to agree on the order. If t
 
 ### AI using GAS
 
-<div class="placeholder">GIF / screenshot: AI using GAS</div>
+<figure class="diagram">
+  <a href="../../diagrams/ai-gas.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-gas.svg" alt="How skeletons use the Gameplay Ability System, in eleven numbered steps and a planned improvement. Set up on the server with the same ability system as heroes: 1, ServerSideInit skips the stats table, which skeletons don't have, and ApplyInitialEffects applies GE_FullStatAI and GE_Init_Skeleton; 2, GiveInitialAbilities puts the combo on the Basic Attack input, and the passives GAP_Launched and GAP_Dead on input minus 1; 3, a half-second timer from OnPossess adds the WeaponsEquipped loose tag, which the combo requires; 4, MoveSpeedUpdated calls ClampMoveSpeed, which keeps skeletons at 700 or below while heroes have no cap. Swinging with the same hit pipeline as heroes: 5, PressInputID starts the combo, which blocks its own tag so presses mid-combo do nothing; 6, the montage plays combo01 into combo02, because heroes chain swings with input events the AI never sends; 7, the AN_SendTargetGroup notify sweeps from socket to socket, keeps hostile pawns once each in a set, and sends the ability.combo.damage event; 8, on the server only, DoDamage applies the effect for the current section, so armour, hit reactions and death work as for heroes. Dying, where passives start from events rather than buttons: 9, the dead event starts GAP_Dead, the dead tag makes the controller stop the brain, and a smash's launched event starts GAP_Launched; 10, rewards need a hero killer, a skeleton reward may be doubled by Stacked Odds, and with heroes nearby the killer gets half and they split the other half; 11, the dead tag replicates so ASkeletonAI OnDead runs on each client and plays the sounds at the body, not on the server, and DeathTime makes the pool wait 4 seconds. Planned: an attack task that presses once and returns InProgress, sends the combo event each tick only if the same target is still in range so combo02 plays only when it can hit, lets the combo end otherwise, finishes when the combo ends, and cancels the combo if the dodge gate aborts." /></a>
+  <figcaption>Skeletons are built on the same ability system as heroes: the same stats, the same combo ability, the same hit pipeline and the same death, set up differently through a data asset.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: BTTask_SendInputToAbilitySystem.
+Skeletons fight with the same systems as the heroes. They have health and armour, swing a two-hit sword combo, take knock-backs from a smash, and die and drop experience and souls for the hero who killed them. A skeleton's hit on a hero goes through exactly the same damage, armour and hit-reaction code as a hero's hit on a skeleton.
+
+#### The short version
+
+Every character in the game, hero or skeleton, has the same ability system component. A **data asset** decides what each one starts with: skeletons get their stats from two gameplay effects, one attack on the Basic Attack input, and two passive abilities that start from events instead of buttons. The tree from The brain only ever presses Basic Attack; everything after that, swinging, hitting, dying and rewards, is the same code heroes use.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Starting stats | [`ServerSideInit`](code:UChrisAbilitySystemComponent::ServerSideInit) → [`InitializeBaseAttributes`](code:UChrisAbilitySystemComponent::InitializeBaseAttributes) (no table → returns) → [`ApplyInitialEffects`](code:UChrisAbilitySystemComponent::ApplyInitialEffects): `GE_FullStatAI`, `GE_Init_Skeleton` | Ability system component |
+| 2 | Abilities on buttons | [`GiveInitialAbilities`](code:UChrisAbilitySystemComponent::GiveInitialAbilities): Basic Attack → combo; passives with input −1 | Ability system component |
+| 3 | Sword out | [`OnPossess`](code:AChrisAIController::OnPossess): 0.5 s timer → `AddLooseGameplayTag(WeaponsEquipped)` | AI controller |
+| 4 | Speed capped | [`MoveSpeedUpdated`](code:AChrisCharacter::MoveSpeedUpdated) → [`ClampMoveSpeed`](code:ASkeletonAI::ClampMoveSpeed): at most `MaxAIWalkSpeed` (700) | Character → skeleton |
+| 5 | Press | Attack task → `PressInputID(BasicAttack)` → [`UGA_Combo::ActivateAbility`](code:UGA_Combo::ActivateAbility) | Combo |
+| 6 | Two swings | The montage plays combo01 → combo02; heroes advance with input events in [`HandleAbilityInput`](code:AChrisPlayerCharacter::HandleAbilityInput) | Combo |
+| 7 | Sweep the blade | Anim notify `AN_SendTargetGroup`: sphere sweeps socket to socket, hostile pawns, `TSet` → `ability.combo.damage` event | Notify |
+| 8 | Damage | Server only: [`DoDamage`](code:UGA_Combo::DoDamage) → [`GetDamageEffectForCurrentCombo`](code:UGA_Combo::GetDamageEffectForCurrentCombo) → `ApplyGameplayEffectToHitResultActor` | Combo |
+| 9 | Health reaches 0 | Dead event → `GAP_Dead`; dead tag → [`PawnDeadTagUpdated`](code:AChrisAIController::PawnDeadTagUpdated) stops the brain | Passive, controller |
+| 10 | Rewards | [`UGAP_Dead::ActivateAbility`](code:UGAP_Dead::ActivateAbility): hero killer only → reward × Stacked Odds → [`GetFriendlyAlliesNearKiller`](code:UGAP_Dead::GetFriendlyAlliesNearKiller) → 100% or 50/50 | Passive |
+| 11 | Everyone hears it | Dead tag replicates → [`ASkeletonAI::OnDead`](code:ASkeletonAI::OnDead) on each client: `DeathTime`, sounds at the body | Skeleton |
 
 #### How it works
 
-TODO
+**One ability system for every character** – heroes and skeletons both inherit from `AChrisCharacter`, which owns a `UChrisAbilitySystemComponent`. What a character starts with comes from its **data asset** (`AbilitySystemGenerics`): initial effects, passive abilities, a full-stats effect, a death effect, and an optional stats table. A new enemy type is mostly a new data asset and a Blueprint, not new C++.
+
+**Only the server sets it up** – `ServerSideInit` runs on the server. Stats, effects and abilities all replicate to clients from there. A client never grants itself an ability or sets its own health, so a modified client can't give itself extra moves.
+
+**Starting stats, without a stats table** – heroes read their base health, mana, damage and armour from a data table row for their class. The skeleton's data asset has **no** table, so `InitializeBaseAttributes` returns straight away, and the skeleton's numbers come from its initial effects instead: `GE_Init_Skeleton` sets its attributes, and `GE_FullStatAI` fills health up to the maximum. The same full-stats effect is applied again on every respawn, so a reused body always comes back at full health. Skeletons don't need mana, levels or experience, so a gameplay effect with a handful of numbers is simpler than a table row full of hero-only stats.
+
+**Abilities on buttons** – `GiveInitialAbilities` creates an **ability spec** for each ability: the record of "this character owns this ability, at this level, on this input". The skeleton's `BasicAbilities` map has one entry, Basic Attack → the combo, so the spec stores input ID `BasicAttack`. When the attack task calls `PressInputID(BasicAttack)`, the ability system looks through the character's specs for that input ID and starts the matching ability. That's why the tree never needs to know which ability it's starting.
+
+**Passives on input −1** – `GAP_Launched` (the knock-back from a smash) and `GAP_Dead` get input ID −1: no button can start them. Instead, each lists a **trigger**: a gameplay event tag that starts it automatically. When health reaches 0 the dead event fires and starts `GAP_Dead`; when a smash hits, the launched event fires and starts `GAP_Launched`. Things that **happen to** a character are reactions, decided by the server, never pressed by anyone.
+
+**The sword has to be out** – the combo has `ActivationRequiredTags = WeaponsEquipped`: it can't start unless the character has that tag. Heroes get it by drawing their sword. Skeletons always fight with theirs out, but the sword component's `BeginPlay`, which runs while the skeleton spawns, sets it to "unequipped" and removes the tag. Without a fix, skeletons would walk up to heroes and never swing. The controller adds the tag itself, 0.5 seconds after it takes over the body, late enough that every `BeginPlay` has finished. (A next-tick timer still lost the race.)
+
+The timer runs a **lambda**, a small nameless function written in place, and the `[WeakPawn]` at its start says which outside variable it takes a copy of:
+
+```cpp
+TWeakObjectPtr<APawn> WeakPawn = NewPawn;
+GetWorld()->GetTimerManager().SetTimer(EquipTagTimerHandle, [WeakPawn]()
+{
+    if (!WeakPawn.IsValid()) return;   // the skeleton was destroyed in the last 0.5 s
+    // ...add WeaponsEquipped, remove WeaponsUnequipped
+}, 0.5f, false);
+```
+
+The lambda copies a **weak** pointer, not the raw `NewPawn` pointer. Half a second is long enough for the skeleton to be **destroyed**: at the end of a round, every skeleton is removed. A raw pointer would still hold the address of memory that no longer contains a skeleton, and using it would crash the server. A weak pointer knows when its object has gone: `IsValid()` returns false and the lambda does nothing. A fixed half-second delay is still a guess at timing; giving the sword component a "start equipped" option for skeletons would remove the race altogether, and it's on my list.
+
+**Presses mid-combo do nothing** – the combo has `BlockAbilitiesWithTag = basic attack`, and it carries that tag itself, so while it's playing nothing with the basic-attack tag can start, **including another copy of itself**. A hero's combo moves on to its next swing because the player's input code sends a gameplay event with every press (`BasicAttackInputPressed`), and the combo listens for it during its combo window. The skeleton's attack task only presses the input; it never sends that event. So the skeleton's presses while swinging do nothing, and its montage plays combo01 into combo02 on its own. A smarter attack task is planned (below).
+
+**Slower while swinging** – the combo sets the attacker's walk speed to `AttackMoveSpeed` and adds a speed-override tag until it ends, for heroes and skeletons alike. Attacking at full running speed would be too strong.
+
+**Skeletons capped at 700** – whenever the `MoveSpeed` attribute changes, `MoveSpeedUpdated` applies it through `ClampMoveSpeed`, a `virtual` function. Heroes don't limit it, because thrusts and upgrades are meant to make them faster. `ASkeletonAI` overrides it to clamp at `MaxAIWalkSpeed` (700). I added it after skeletons were sometimes running at over 1000; whatever effect raises the attribute, the cap keeps them fair. When a heavy attack is coming, a skeleton has to be catchable.
+
+**Hitting someone** – an animation notify on each swing, `AN_SendTargetGroup`, sweeps a sphere from one socket on the blade to the next until it runs out of sockets, so the whole arc of the swing is covered rather than one point. It only keeps pawns whose team attitude is **hostile**, and collects them in a `TSet`, a list that can't hold the same actor twice, so a hero caught by two parts of the sweep is only hit once. It sends the hits to its owner as the `ability.combo.damage` gameplay event.
+
+**Damage on the server only** – only the server's copy of the combo listens for that event. `DoDamage` looks up the damage effect for the **current montage section** (combo01 and combo02 can hit differently) and applies it to each target at the ability's level. Clients never calculate damage, so a modified client can't decide how much it took or dealt.
+
+**The same pipeline both ways** – because skeletons use the same combo and the same effects, a skeleton's hit on a hero goes through the hero's armour, plays the same hit reaction, and can kill them the same way. Balancing one side balances both.
+
+**Rewards** – `GAP_Dead` reads who caused the killing blow:
+
+- **The killer must be a hero.** A skeleton killing a skeleton gives nobody anything: the killer is set to `nullptr` and the ability ends.
+- **How much** – `IsHero(victim) ? HeroReward : BaseReward`: killing a hero is worth more than killing a skeleton.
+- **Stacked Odds** – an upgrade that gives a chance to double the reward. `FMath::FRand()` returns a random number from 0 to 1; with a 0.15 chance, `FRand() < 0.15` is true about 15% of the time.
+- **Sharing** – heroes on the killer's team within range share it: alone, the killer gets 100%; otherwise the killer gets 50% and the others split the other 50% (two nearby → 25% each).
+
+**Death sounds without an RPC** – the dead tag replicates to every client, so `ASkeletonAI::OnDead` runs on every machine. Each client plays the death sound and the death scream locally at the body, with attenuation so far-away players hear less, and with voice limits so a mass death doesn't turn to noise. The dedicated server returns before the sounds, because it has no speakers. `OnDead` also records `DeathTime` and stops the idle screams; the pool won't reuse a body until it has been dead for 4 seconds, so the death animation and dissolve always finish first (see Spawning).
+
+**Next: an attack task that waits** – today the attack task presses and returns `Succeeded` straight away, so the tree presses again a moment later even though nothing can happen until the combo ends. The planned version:
+
+1. Press once and return `InProgress`, so the tree waits. The target and the combo's handle are stored in **node memory**, one copy per skeleton (services and tasks are shared between every skeleton running the tree, see Services).
+2. Every tick, if the **same** target is still within attack range, send the same combo event a player's press sends. The combo only commits during its combo window, so combo02 plays only if the hero is still close enough to hit.
+3. If the target has stepped away or changed, send nothing. With combo01 no longer linked to combo02 in the montage, the combo ends after the first swing.
+4. When the combo ends, `FinishLatentTask(Succeeded)`. If the dodge gate aborts the branch, cancel the combo and return `Aborted`, so the skeleton can run straight away.
+
+**Links to other sections**
+
+- **The brain** (above) – the attack task, and pausing the brain on the dead tag.
+- **Services** (above) – how the dodge check reads heroes' heavy-attack tags and radius attributes.
+- **Spawning** (below) – reusing a dead body, `DeathTime` and full stats on respawn.
+- **[GAS & combat](../gas-and-combat/)** – the combo, damage effects, armour and rewards in full.
+- **[Networking](../networking-and-replication/)** – why damage only happens on the server, and replicated tags.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **One ability system for heroes and enemies** – every fix and balance change to combat applies to both sides, and a new enemy is mostly data.
+- **Data assets over code** – skeletons differ from heroes by which effects and abilities their data asset lists, not by special-case C++.
+- **Press the input, don't call the ability** – the tree stays the same whatever attack an enemy has.
+- **Reactions as passives on events** – death and knock-backs can only be started by the server, never by a button.
+- **Server-only damage, client-side sounds** – the result is authoritative, and the sound costs the network nothing.
 
 ### Spawning
 

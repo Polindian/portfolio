@@ -136,6 +136,11 @@
       "start": 430,
       "end": 436
     },
+    "AChrisCharacter::MoveSpeedUpdated": {
+      "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
+      "start": 419,
+      "end": 423
+    },
     "AChrisCharacter::OnRep_TeamID": {
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
       "start": 588,
@@ -631,10 +636,20 @@
       "start": 28,
       "end": 72
     },
+    "ASkeletonAI::ClampMoveSpeed": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonAI.cpp",
+      "start": 127,
+      "end": 135
+    },
     "ASkeletonAI::IsReadyForReuse": {
       "path": "Source/AnimationTesting/Private/AI/SkeletonAI.cpp",
       "start": 74,
       "end": 78
+    },
+    "ASkeletonAI::OnDead": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonAI.cpp",
+      "start": 138,
+      "end": 155
     },
     "ATargetActor_Around::ActorInDetectionRange": {
       "path": "Source/AnimationTesting/Private/TargetActor_Around.cpp",
@@ -1075,6 +1090,11 @@
       "path": "Source/AnimationTesting/Private/GAS/GA_Combo.cpp",
       "start": 217,
       "end": 227
+    },
+    "UGA_Combo::GetDamageEffectForCurrentCombo": {
+      "path": "Source/AnimationTesting/Private/GAS/GA_Combo.cpp",
+      "start": 186,
+      "end": 200
     },
     "UGA_EquipToggle::ActivateAbility": {
       "path": "Source/AnimationTesting/Private/Weapon/GA_EquipToggle.cpp",
