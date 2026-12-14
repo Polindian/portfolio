@@ -39,7 +39,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Ability gauge fixes** (see "Ability gauge findings" under UI): clear the update timer in `CooldownFinished`, no upgrade glow at max level, and stop the stats gauges binding twice.
 - **Tag-driven cooldown display** shared by ability icons and potions (see "Simpler cooldown display" under UI). Would replace most of the ability gauge fixes above.
 - **UI text not translatable:** move `FText::FromString` messages and the leaderboard's `Printf` numbers to `LOCTEXT` or string tables and `FText::Format` (see "UI: Localisation" under UI).
-- **AI tree right branch never runs:** its two decorators ask for "Target is set" and "Target is not set", so it can never pass; fix or delete it (see "AI: Behaviour tree findings").
+- **AI tree right branch never runs:** delete sequence 11 and its attack task in BT_Skeleton; nothing needs it (see "AI: Behaviour tree findings").
+- **Improve flanking:** finish `GetFlankSlot` / `FlankPosition` so chasers surround a target instead of stacking (see "AI: Behaviour tree findings").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -414,3 +415,16 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **SpreadPosition goes stale while a target is set.** Inside the zone, the spread slot is only recalculated when there's no target, so a skeleton holding the zone with a target outside keeps walking to its last spread point. Probably fine, but worth knowing.
 - **bShouldMoveToTarget decorator aborts Self only.** If it flips back to true while the skeleton is walking to its spread point, the chase doesn't start until that Move To finishes. Consider "Both" if this feels slow in testing.
 - **Attack task logs a Warning on every attack.** `UBTTask_SendInputToAbilitySystem` prints `[AIAttack] Has WeaponsEquipped tag` each press; remove it or move it to Verbose.
+
+**Decision (14 Dec 2026):** Christopher doesn't remember what branch 3 was for. Recommendation: delete it. Branch 2 already chases and attacks, and a skeleton holding the zone already stays on its spread point through branch 4. If "hold the zone but still hit anyone at its edge" is wanted later, build it properly: gates `Target` set + `bShouldMoveToTarget` not set + an "in attack range" check (a new `bTargetInAttackRange` key written by CheckCombatMode), then the attack task with no Move To.
+
+**Dodge radius (confirmed deliberate):** the 300 acceptance radius was chosen so skeletons near the edge of a heavy attack escape, while ones right next to the hero don't make it out.
+
+**Flanking (confirmed weak in playtests):** finish it. Each skeleton on the same target gets a slot from `GetFlankSlot`; slot 0 attacks from the front, others stand at `FlankDistance` around the target, `MinFlankAngle` apart, written to `FlankPosition`. In branch 2, move to `FlankPosition` instead of `Target`, then attack. Test with 4+ skeletons on one hero and watch them surround instead of queueing.
+
+## Future features: skeleton archer and new maps
+
+**Idea:** 14 Dec 2026. For after the website and applications.
+
+- **Archer:** reuse `AProjectileActor` (already used by `UGA_Shoot`). Write a simple skeleton shoot ability (montage + spawn the projectile at a socket) rather than reusing `UGA_Shoot`, which is built around a player holding and releasing aim. Give it its own behaviour tree: keep a distance band, shoot when in range and in line of sight, back off when a hero gets close. The tree is set per AI controller (`BehaviourTree`), so make an archer controller Blueprint. `ASkeletonBarrack` only spawns one `SkeletonClass`, so it needs a second class (or a weighted list) and the pool needs to reuse by class. Needs an archer mesh and bow animations.
+- **New maps:** easy in code as long as the map has the same three flags (`UpdateGoal` finds flags by ZoneID 1–3 and treats zone 1 as team 0's base). Each map needs its navmesh, barracks, player starts and flags placed. A map with a different number of flags would need `UpdateGoal` changed. The art and level design are the big time cost.
