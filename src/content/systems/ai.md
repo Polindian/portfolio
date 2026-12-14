@@ -71,7 +71,7 @@ The numbers match the diagram.
 
 **Sight settings** – sight radius 1000, lose-sight radius 2000, Max Age 5 s, 350° vision:
 
-- **Lose sight further than you see** – a skeleton spots you at 1000 but only lets go at 2000. Once it starts chasing, it commits; you can't shake it off by stepping just out of range. Skeletons run faster than heroes, so the real way to deal with one is to fight it.
+- **Lose sight further than you see** – a skeleton spots you at 1000 but its eyes only let go at 2000, so you can't shake it off by stepping just out of range. Past 1000, the combat service re-scores everyone it can see (see Services): a better target nearby can take over, but if you're still the best, or the only one, the chase goes on. Skeletons run faster than heroes, so the real way to deal with one is to fight it.
 - **350°** – the arena is open, so skeletons notice you behind them almost straight away. It makes them feel aware rather than easy to sneak past.
 
 **The blackboard** – `RunBehaviorTree` reads which blackboard the tree uses (`BB_Skeleton`, shown on the tree's root), gives this skeleton its **own copy** of that notepad, and starts the tree. Every skeleton has its own notes, so one skeleton's target never affects another's. **Services write** the notes; the tree's **gates read** them.
@@ -145,19 +145,137 @@ The numbers match the diagram.
 
 ### Services: goals, combat mode, tactical position
 
-<div class="placeholder">GIF / screenshot: Services: goals, combat mode, tactical position</div>
+<figure class="diagram">
+  <a href="../../diagrams/ai-services.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-services.svg" alt="The three behaviour tree services in eleven numbered steps. Update Goal, every 0.4 to 0.6 seconds, decides which flag: 1, CacheFlags finds the three flags once with an actor iterator, team 0's base being zone 1 and team 1's zone 3; 2, if two flags are captured the skeleton goes to the last one, and if one is captured it prefers mid, otherwise the base that needs it most; 3, with none captured it defends its base if the enemy has 50 percent or more there, goes to mid if locked to it, locks to mid if the enemy has 50 percent or more there, and otherwise goes to its own base; 4, if the chosen flag already has the ceiling of 80 percent of living skeletons going to it, counted by CountAlliesAssignedTo, GetSecondaryGoal picks another, and the result is written to Goal. Check Combat Mode, every 0.25 to 0.35 seconds: 5, CheckForAoEDanger looks for a seen enemy with a heavy-attack ability running, the danger zone being the larger of the smash and stun radius plus 250; 6, the escape point is away from that enemy at the danger zone plus 100, written to bMustDodge and DodgeLocation; 7, inside a zone with a capture-rate lead of 4 or more and the target outside, bShouldMoveToTarget is set false; 8, ScoreTarget gives up to 500 for distance, 200 for a hero, 400 for standing on a flag, 300 for low health and 80 per level, re-checking every 2 seconds and switching only if 150 better, written to Target. Tactical Position, every 0.25 to 0.35 seconds: 9, inside the zone with no target, GetSpreadSlot sorts allies in the zone by unique ID, uses the skeleton's place as its slot and stands on a ring at 0.6 times the zone radius; 10, outside the zone, GetConsistentOffset uses a random stream seeded with the unique ID to give the same angle and a 75 to 250 distance every tick; 11, the spot is written to SpreadPosition, which branch 11 of the tree walks to. The server ticks each skeleton one after another, so skeletons read teammates' goals from their last decisions; sticky decisions stop flicker; and random deviation spreads the work across frames." /></a>
+  <figcaption>Three services keep the skeleton's notes up to date: which flag, whether to dodge, stay or chase, who to fight, and exactly where to stand.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: what each BTService decides and how often.
+Skeletons don't just run at the nearest player. They defend their base when it's under threat, commit to the middle flag when the enemy is taking it, and split up so no flag gets everyone. In a fight they back away from heavy attacks, refuse to be pulled off a flag they're winning, and go after whoever matters most, preferring heroes who are capturing a flag or nearly dead. Once at a flag they spread out around it, and on the way there each one takes its own route.
+
+#### The short version
+
+Three helpers write the notes the tree reads. **Update Goal** picks the flag. **Check Combat Mode** decides whether to dodge, whether to stay on the flag, and who to fight. **Tactical Position** turns the flag into an exact spot to stand. Each runs on a timer, a few times a second, with a little randomness so 40 skeletons don't all think in the same frame.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Writes |
+|---|---|---|---|
+| 1 | Find the flags once | [`CacheFlags`](code:UBTService_UpdateGoal::CacheFlags): `TActorIterator<AFlag>`, `switch` on zone ID; [`GetMyBaseFlag`](code:UBTService_UpdateGoal::GetMyBaseFlag) | – |
+| 2 | Some flags captured | [`TickNode`](code:UBTService_UpdateGoal::TickNode): 2 captured → the last one; 1 captured → mid first, otherwise the base that needs it most | – |
+| 3 | None captured | [`GetEnemyProgress`](code:UBTService_UpdateGoal::GetEnemyProgress) on my base and mid, compared with `TerritoryThreshold` (50) | `bLockedToMidZone` |
+| 4 | Spread the team | `CeilToInt(alive × 0.8)` → [`CountAlliesAssignedTo`](code:UBTService_UpdateGoal::CountAlliesAssignedTo) → full? [`GetSecondaryGoal`](code:UBTService_UpdateGoal::GetSecondaryGoal) | `Goal` |
+| 5 | Heavy attack nearby? | [`CheckForAoEDanger`](code:UBTService_CheckCombatMode::CheckForAoEDanger): running ability with a heavy-attack tag; zone = `Max(SmashRadius, StunRadius) + 250` | – |
+| 6 | Where to escape | Away from the enemy × (zone + 100) | `bMustDodge`, `DodgeLocation` |
+| 7 | Hold the zone? | [`TickNode`](code:UBTService_CheckCombatMode::TickNode): in a zone, lead ≥ 4, target outside → false | `bShouldMoveToTarget` |
+| 8 | Who to fight | [`ScoreTarget`](code:UBTService_CheckCombatMode::ScoreTarget) for every enemy seen; every 2 s, switch only if 150 better; `SetFocus` | `Target` |
+| 9 | Inside the zone, no target | [`GetSpreadSlot`](code:UBTService_TacticalPosition::GetSpreadSlot): sort by unique ID → slot → angle → ring at 0.6 × radius | – |
+| 10 | Outside the zone | [`GetConsistentOffset`](code:UBTService_TacticalPosition::GetConsistentOffset): `FRandomStream(GetUniqueID())` → angle, 75–250 away | – |
+| 11 | Write the spot | [`TickNode`](code:UBTService_TacticalPosition::TickNode) → `SetValueAsVector` | `SpreadPosition` |
 
 #### How it works
 
-TODO
+**Services on a timer** – a service is a small C++ class that inherits from `UBTService` and overrides `TickNode`. All three sit on the tree's top Selector, so they run the whole time the brain is on. Each has an **Interval** and a **Random Deviation**: Update Goal runs every 0.5 ± 0.1 s, the other two every 0.3 ± 0.05 s.
+
+- **Goals change slowly, fights change fast** – flag progress moves over seconds, so twice a second is plenty for choosing a flag. A heavy attack starts in an instant, so dodging and targeting need quicker checks.
+- **The random part** – without it, every skeleton spawned in the same wave would think in exactly the same frame: they'd all turn at the same moment, which looks robotic, and the server would get all the work in one spike instead of spread across frames.
+
+**Finding the flags once** – flags never change during a match, so each service finds them the first time it runs with `TActorIterator<AFlag>` (it walks through every flag in the level), stores them by zone ID, and never searches again. The layout is built in: zone 1 is team 0's base, zone 2 is the middle, zone 3 is team 1's base. A map with a different number of flags would need this service changed, not just flags placed.
+
+**Choosing a flag** – first count how many flags are captured:
+
+- **Two captured** – go to the last one; it decides the match.
+- **One captured** – the middle flag comes first. If the middle is already ours, go to whichever base is still open; if the enemy holds it, go to the base where my team has less progress.
+- **None captured** – in this order:
+  1. The enemy has **50% or more** on my base → defend it. Losing your base is the biggest setback, and it's closest to where skeletons spawn.
+  2. Already **locked to mid** → go to mid.
+  3. The enemy has 50% or more on mid → **lock to mid**, and go there.
+  4. Otherwise → my base.
+
+**The mid lock stops skeletons flip-flopping** – imagine the enemy's progress on mid going 49 → 51 → 49 → 51 as players step in and out of the zone. Without the lock, skeletons would change their goal every time it crossed 50%, running back and forth between base and mid and reaching neither. Once a skeleton commits to mid it stays committed until it dies (the controller clears the note on respawn) or a flag is captured. It's the same idea as the 150-point rule for switching targets: **make a decision sticky so it doesn't flicker.** Defending the base is checked **before** the lock, so a threat to your own base always wins.
+
+**Not everyone at one flag** – no more than 80% of a team's living skeletons, rounded **up**, go to the same flag. With 10 alive, `ceil(10 × 0.8) = 8`: the 9th and 10th are sent to a secondary goal (mid, then my base, then the enemy base, skipping the full one and any captured flag).
+
+- **How a skeleton knows where its teammates are going** – it reads their notepads. `CountAlliesAssignedTo` goes through every other AI controller on the team and counts how many have this flag as their `Goal`, leaving itself out.
+- **One after another, not all at once** – it can look as if 10 skeletons decide at the same moment, but the server ticks each skeleton's tree **one after another**. Each reads its teammates' goals as they were at their **last** decision. The first 8 to decide find room; the 9th sees 8 already going and picks the secondary goal.
+- **A setting that does nothing** – `MinSkeletonsForDistribution` (4) is meant to stop tiny groups being split. But with 4 or fewer alive, `ceil(n × 0.8)` already equals the whole team, so nobody would ever be moved anyway. Splitting really starts at 5. Working through the maths is how I found that; it's on my list.
+
+**Spotting a heavy attack** – `CheckForAoEDanger` has two loops, one inside the other:
+
+```cpp
+for (AActor* Enemy : PerceivedEnemies)               // outer: each enemy I can see
+{
+    bool bHeavyAttackActive = false;
+    for (const FGameplayAbilitySpec& Spec : EnemyASC->GetActivatableAbilities())   // inner: their abilities
+    {
+        if (Spec.IsActive() && Spec.Ability->AbilityTags.HasAny(HeavyAttackTags))
+        {
+            bHeavyAttackActive = true;
+            break;        // leave the INNER loop: no need to check this enemy's other abilities
+        }
+    }
+    if (!bHeavyAttackActive) continue;   // skip to the NEXT ENEMY
+    // ...this enemy is dangerous: work out the zone and the escape point
+}
+```
+
+- **`break`** leaves only the loop it's in: here, "found a heavy attack on this enemy, stop checking their other abilities".
+- **`continue`** doesn't carry on with the rest of the function, and doesn't restart it. It jumps back to the **top of the loop** for the **next item**, skipping the rest of the loop body for this one: "this enemy isn't attacking, move on to the next enemy".
+- **Why not return early?** The *next* enemy might be the dangerous one.
+
+An **ability spec** is the ability system's record of one ability a character owns, including whether it's running right now. The skeleton reads the attacker's smash and stun radius attributes, uses the bigger one, and adds a 250 buffer.
+
+**The escape point** – `PawnLocation - EnemyLocation` is an arrow from the hero to the skeleton. `GetSafeNormal` shrinks it to length 1, keeping only the direction (and returns zero instead of crashing if the two are in the same spot). Multiplying by the flee distance, zone + 100, puts the dodge point straight away from the hero: with a 560 radius, 560 + 250 + 100 = **910** units out. Where the skeleton stops on the way is explained in The brain.
+
+**Two answers from one function** – `CheckForAoEDanger` needs to say two things: **is there danger?** and **where should I go?** The second only exists if the first is yes. A C++ function returns one value, so it returns the `bool` and hands back the location by writing into a variable the caller owns, passed in as `FVector& OutDodgeLocation` (a reference). The caller only reads it when the function returned `true`. A reference can't be null, so there's nothing to check; another option would be returning a `TOptional<FVector>`, a box that either holds a location or is empty. The function is also marked `const`: it reads the world but never changes the service.
+
+**Holding the zone** – if a skeleton is standing in a flag's zone, its team's capture rate beats the enemy's by **4 or more**, and its target is **outside** the zone, `bShouldMoveToTarget` is set to false. The tree's chase branch stops (its gate aborts Self) and the skeleton goes back to its spot. This stops a player pulling skeletons off a flag they're winning by standing just outside it.
+
+**Scoring targets** – every enemy in sight gets points:
+
+| Reason | Points |
+|---|---|
+| Distance: `Clamp(1 − distance ÷ 1000, 0, 1) × 500` | 500 at 0 · 300 at 400 · 0 at 1000+ |
+| Is a hero | +200 |
+| Standing on an uncaptured flag | +400 |
+| Below 25% health | +300 |
+| Hero level | +80 per level |
+
+A level 3 hero 600 units away, on a flag, at full health: 200 + 200 + 400 + 240 = **1040**. A skeleton 100 away: **450**. The hero wins. The +400 is the biggest bonus on purpose: the match is won by flags, not kills, so skeletons go after whoever is capturing.
+
+**Sticky targets** – the current target is kept while it's alive and within 1000 units. Every 2 seconds the service re-scores everyone and only switches if someone scores **150 more**, so a skeleton between two similar heroes doesn't turn back and forth. If the target dies or gets further than 1000 away, everyone in sight is scored again straight away; when the same hero is still the best (often the only one in sight), the chase simply continues. The 1000 is written into the code rather than taken from the sight settings, which is on my list.
+
+**Spreading out at the flag** – inside the zone, with no target, each skeleton takes a seat on a ring at 0.6 × the zone's radius:
+
+1. Collect every ally inside this zone.
+2. Sort them by **unique ID**, a number every object keeps for as long as it exists.
+3. My **slot** is my place in that sorted list (`IndexOfByKey`).
+4. Angle = slot × (360 ÷ number of skeletons). With 4: 0°, 90°, 180° and 270°.
+5. `Cos` and `Sin` turn the angle into a point on the ring.
+
+Every skeleton builds its own list, so they all have to agree on the order. If two sorted differently, both could decide they're slot 1 and walk to the same spot. A unique ID is the same number whoever looks at it, so everyone gets the same order and a different place. When a skeleton leaves, the others shift one seat: a short step around a small ring. The same "place in a list" idea is what made my first flanking attempt swap sides in mid-fight, because there the ring is around a running hero (see What I'd do differently).
+
+**Different routes to the same flag** – outside the zone, each skeleton walks to a point near the flag rather than its centre: a random angle, 75–250 units out. The randomness comes from an `FRandomStream` **seeded** with the skeleton's unique ID, so it produces the **same** "random" numbers every time. Each skeleton gets its own route, and keeps it on every tick. With `FMath::FRandRange` it would get a new point every 0.3 seconds and zigzag. Pooled skeletons keep their ID, so a skeleton even takes the same route in every life, which makes bugs easy to reproduce.
+
+**A bug I found while writing this up** – Unreal makes **one** copy of each service and shares it between every skeleton running the tree; anything a skeleton needs to remember for itself should live in per-skeleton node memory. The 2-second re-check timer (`TargetReevalTimer`) is a normal member variable, so every skeleton adds to the **same** timer. Re-checks still happen about every 2 seconds per skeleton on average, but not on a steady rhythm for each one, and one skeleton resetting the timer delays the others. The fix is to move the timer into node memory, one per skeleton. The cached flags are safe to share, because they're the same for everyone.
+
+**Links to other sections**
+
+- **The brain** (above) – the gates and Move Tos that read these notes.
+- **AI using GAS** (below) – the heavy-attack tags and radius attributes the dodge check reads.
+- **Spawning** (below) – where skeletons start, and why they keep their unique ID.
+- **[Gameplay framework](../gameplay-framework/)** – flags, capture rates and how a match is won.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Three services, three questions** – which flag, how to fight, where to stand. Each is small enough to read in one go, and runs as often as its question needs.
+- **Flags over kills** – the goal logic and the +400 bonus both push skeletons towards the objective, which is how the match is actually won.
+- **Sticky decisions** – the mid lock and the 150-point rule stop skeletons flickering between two choices.
+- **Read teammates' notes, no manager** – skeletons coordinate by reading each other's blackboards. It's simple and needed no extra class, at the cost of a loop through the team on every tick.
+- **Seeded randomness** – variety that stays the same for each skeleton, so it looks natural and is easy to debug.
 
 ### AI using GAS
 

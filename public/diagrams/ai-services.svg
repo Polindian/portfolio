@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 860" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="The three behaviour tree services in eleven numbered steps. Update Goal, every 0.4 to 0.6 seconds, decides which flag: 1, CacheFlags finds the three flags once with an actor iterator, team 0's base being zone 1 and team 1's zone 3; 2, if two flags are captured the skeleton goes to the last one, and if one is captured it prefers mid, otherwise the base that needs it most; 3, with none captured it defends its base if the enemy has 50 percent or more there, goes to mid if locked to it, locks to mid if the enemy has 50 percent or more there, and otherwise goes to its own base; 4, if the chosen flag already has the ceiling of 80 percent of living skeletons going to it, counted by CountAlliesAssignedTo, GetSecondaryGoal picks another, and the result is written to Goal. Check Combat Mode, every 0.25 to 0.35 seconds: 5, CheckForAoEDanger looks for a seen enemy with a heavy-attack ability running, the danger zone being the larger of the smash and stun radius plus 250; 6, the escape point is away from that enemy at the danger zone plus 100, written to bMustDodge and DodgeLocation; 7, inside a zone with a capture-rate lead of 4 or more and the target outside, bShouldMoveToTarget is set false; 8, ScoreTarget gives up to 500 for distance, 200 for a hero, 400 for standing on a flag, 300 for low health and 80 per level, re-checking every 2 seconds and switching only if 150 better, written to Target. Tactical Position, every 0.25 to 0.35 seconds: 9, inside the zone with no target, GetSpreadSlot sorts allies in the zone by unique ID, uses the skeleton's place as its slot and stands on a ring at 0.6 times the zone radius; 10, outside the zone, GetConsistentOffset uses a random stream seeded with the unique ID to give the same angle and a 75 to 250 distance every tick; 11, the spot is written to SpreadPosition, which branch 11 of the tree walks to. The server ticks each skeleton one after another, so skeletons read teammates' goals from their last decisions; sticky decisions stop flicker; and random deviation spreads the work across frames.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Service</text>
+<rect x="262" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="284" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Blackboard note written</text>
+<rect x="502" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="524" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Other actors it reads</text>
+<rect x="10" y="38" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">UPDATE GOAL · EVERY 0.4–0.6 S · WHICH FLAG?</text>
+<rect x="28" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Find the flags once</text>
+<text x="42" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">CacheFlags</text>
+<text x="42" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">TActorIterator&lt;AFlag></text>
+<text x="42" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">zone 1, 2, 3 · team 0 base</text>
+<text x="42" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">= zone 1, team 1 = zone 3</text>
+<rect x="294" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Some flags captured</text>
+<text x="308" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">2 captured → the last one</text>
+<text x="308" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">1 captured → mid first,</text>
+<text x="308" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">else the base that needs</text>
+<text x="308" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">it most</text>
+<rect x="560" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">None captured</text>
+<text x="574" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">enemy ≥ 50% on my base → base</text>
+<text x="574" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">locked → mid</text>
+<text x="574" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">enemy ≥ 50% on mid → lock, mid</text>
+<text x="574" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">otherwise → my base</text>
+<rect x="826" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Spread the team</text>
+<text x="840" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">cap = ceil(alive × 0.8)</text>
+<text x="840" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">CountAlliesAssignedTo</text>
+<text x="840" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">full → GetSecondaryGoal</text>
+<text x="840" y="174" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">→ Goal</text>
+<path d="M276 143 L290 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 143 L556 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 143 L822 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="250" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="274" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">CHECK COMBAT MODE · EVERY 0.25–0.35 S · DODGE? STAY? WHO?</text>
+<rect x="28" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="304" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Heavy attack nearby?</text>
+<text x="42" y="332" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">CheckForAoEDanger</text>
+<text x="42" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">enemy ability running with</text>
+<text x="42" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a heavy-attack tag</text>
+<text x="42" y="386" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">zone = max(smash, stun) + 250</text>
+<rect x="294" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="310" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="310" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="328" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Where to escape</text>
+<text x="308" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">away from the enemy ×</text>
+<text x="308" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">(zone + 100)</text>
+<text x="308" y="368" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">→ bMustDodge</text>
+<text x="308" y="386" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">→ DodgeLocation</text>
+<rect x="560" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="594" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Hold the zone?</text>
+<text x="574" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">in a zone, my lead ≥ 4,</text>
+<text x="574" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">target outside it</text>
+<text x="574" y="368" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">→ bShouldMoveToTarget</text>
+<text x="574" y="386" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">= false</text>
+<rect x="826" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="860" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Who to fight</text>
+<text x="840" y="332" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ScoreTarget: distance 500,</text>
+<text x="840" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">hero 200, on flag 400,</text>
+<text x="840" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">low health 300, level × 80</text>
+<text x="840" y="386" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">every 2 s, switch if +150 → Target</text>
+<path d="M276 355 L290 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M542 355 L556 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M808 355 L822 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="462" width="1080" height="170" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="486" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">TACTICAL POSITION · EVERY 0.25–0.35 S · ONE OF TWO CASES, THEN WRITE THE SPOT</text>
+<rect x="28" y="496" width="324" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="516" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">9</text>
+<text x="62" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Inside the zone, no target</text>
+<text x="42" y="544" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetSpreadSlot</text>
+<text x="42" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">allies in the zone, sorted by unique ID</text>
+<text x="42" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">my place = slot · angle = slot × 360 ÷ n</text>
+<text x="42" y="598" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">ring at 0.6 × the zone radius</text>
+<rect x="388" y="496" width="324" height="124" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="404" cy="516" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="404" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">10</text>
+<text x="422" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Outside the zone</text>
+<text x="402" y="544" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetConsistentOffset</text>
+<text x="402" y="562" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">FRandomStream(unique ID)</text>
+<text x="402" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">same random angle and 75–250</text>
+<text x="402" y="598" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">distance every tick: own path</text>
+<rect x="748" y="496" width="324" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="764" cy="516" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="764" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">11</text>
+<text x="782" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Write the spot</text>
+<text x="762" y="544" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetValueAsVector</text>
+<text x="762" y="562" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">→ SpreadPosition</text>
+<text x="762" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">branch 11 of the tree walks</text>
+<text x="762" y="598" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">there with Move To</text>
+<path d="M714 558 L744 558" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="656" width="1080" height="196" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="680" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">ONE BRAIN AT A TIME</text>
+<text x="28" y="704" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">The server ticks each skeleton’s tree one after another. A skeleton reads its teammates’ Goal notes as they were at their last</text>
+<text x="28" y="728" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">decision and leaves itself out, so the first eight of ten to decide fit at one flag and the ninth finds it full.</text>
+<text x="28" y="764" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Sticky decisions stop flicker: the mid-zone lock holds until death, and a new target must score 150 more than the current one.</text>
+<text x="28" y="800" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Random deviation on every interval spreads forty skeletons’ thinking across different frames.</text>
+</svg>

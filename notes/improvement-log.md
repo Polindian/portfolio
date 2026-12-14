@@ -46,6 +46,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Cap chasers per hero:** when picking a target, skip a hero that already has 4+ skeletons on it and take the next best score (see "AI: Target cap and dodge margin").
 - **Dodge stop margin:** test whether dodging skeletons stop just inside the heavy-attack sphere; lower the dodge Move To radius to ~200 if so.
 - **End-of-match skeleton deaths:** play staggered deaths instead of making skeletons vanish; keep it cheap (see "AI: Target cap and dodge margin").
+- **Per-skeleton re-check timer (bug):** move `TargetReevalTimer` into node memory; it is shared by every skeleton (see "AI: Shared service timer").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -482,3 +483,17 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **Found:** 14 Dec 2026, AI page Part 2 review.
 
 `MinSkeletonsForDistribution` (4) is meant to stop the "no more than 80% at one flag" rule with small numbers. But the cap is `ceil(alive × 0.8)` and `CountAlliesAssignedTo` leaves the asking skeleton out, so with 1–4 alive the cap already equals the number alive (1, 2, 3, 4) and nobody is ever moved. Distribution only starts at 5 skeletons whatever the minimum says. Not a bug, just a setting that does nothing at 4 or below. Either remove it or explain it in a comment; if smaller groups should split earlier, lower the ratio instead.
+
+## AI: Shared service timer
+
+**Found:** 14 Dec 2026, writing up the services.
+
+**Bug:** behaviour tree services are **not instanced** by default: Unreal creates one `UBTService_CheckCombatMode` object and every skeleton running `BT_Skeleton` shares it. `TargetReevalTimer` is a plain member variable, so every skeleton's tick adds its `DeltaSeconds` to the same timer, and whichever skeleton happens to push it past 2 s gets the re-check and resets it for everyone. Re-checks average out to about every 2 s per skeleton, but at random, and a reset in the "target lost" branch delays all the others.
+
+**Fix:** store per-skeleton state in node memory. Add `struct FCheckCombatModeMemory { float TargetReevalTimer = 0.f; };`, override `GetInstanceMemorySize()` to return `sizeof(FCheckCombatModeMemory)`, and in `TickNode` use `FCheckCombatModeMemory* Mem = CastInstanceNodeMemory<FCheckCombatModeMemory>(NodeMemory);`. (The quick alternative, `bCreateNodeInstance = true` in the constructor, makes one service object per skeleton.) Shared caches (`AllFlags`, `Zone1Flag`…) are fine as they are: they're the same for every skeleton.
+
+**Check the others:** `UBTService_UpdateGoal` and `UBTService_TacticalPosition` only share flag caches, which is fine.
+
+**Related:** `CheckCombatMode` keeps a target only within a hard-coded 1000 units; make it an `EditAnywhere` value (or read the sight radius) so it can't drift from the perception settings.
+
+**Interview point:** "services are shared between every AI running the tree, so per-AI state goes in node memory" is a classic Unreal AI gotcha.

@@ -741,10 +741,60 @@
       "start": 53,
       "end": 132
     },
+    "UBTService_CheckCombatMode::ScoreTarget": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_CheckCombatMode.cpp",
+      "start": 146,
+      "end": 202
+    },
     "UBTService_CheckCombatMode::TickNode": {
       "path": "Source/AnimationTesting/Private/AI/BTService_CheckCombatMode.cpp",
       "start": 204,
       "end": 404
+    },
+    "UBTService_TacticalPosition::GetConsistentOffset": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_TacticalPosition.cpp",
+      "start": 130,
+      "end": 142
+    },
+    "UBTService_TacticalPosition::GetSpreadSlot": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_TacticalPosition.cpp",
+      "start": 85,
+      "end": 125
+    },
+    "UBTService_TacticalPosition::TickNode": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_TacticalPosition.cpp",
+      "start": 144,
+      "end": 217
+    },
+    "UBTService_UpdateGoal::CacheFlags": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_UpdateGoal.cpp",
+      "start": 19,
+      "end": 41
+    },
+    "UBTService_UpdateGoal::CountAlliesAssignedTo": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_UpdateGoal.cpp",
+      "start": 95,
+      "end": 127
+    },
+    "UBTService_UpdateGoal::GetEnemyProgress": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_UpdateGoal.cpp",
+      "start": 58,
+      "end": 70
+    },
+    "UBTService_UpdateGoal::GetMyBaseFlag": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_UpdateGoal.cpp",
+      "start": 43,
+      "end": 46
+    },
+    "UBTService_UpdateGoal::GetSecondaryGoal": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_UpdateGoal.cpp",
+      "start": 164,
+      "end": 183
+    },
+    "UBTService_UpdateGoal::TickNode": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_UpdateGoal.cpp",
+      "start": 185,
+      "end": 353
     },
     "UBTTask_SendInputToAbilitySystem::ExecuteTask": {
       "path": "Source/AnimationTesting/Private/AI/BTTask_SendInputToAbilitySystem.cpp",
