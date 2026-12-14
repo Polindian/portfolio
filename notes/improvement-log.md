@@ -47,6 +47,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Dodge stop margin:** test whether dodging skeletons stop just inside the heavy-attack sphere; lower the dodge Move To radius to ~200 if so.
 - **End-of-match skeleton deaths:** play staggered deaths instead of making skeletons vanish; keep it cheap (see "AI: Target cap and dodge margin").
 - **Per-skeleton re-check timer (bug):** move `TargetReevalTimer` into node memory; it is shared by every skeleton (see "AI: Shared service timer").
+- **Attack task waits for the combo:** make the AI attack task stay InProgress until the combo ends, instead of pressing again on every tree pass (see "AI: Attack presses mid-combo").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -497,3 +498,13 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **Related:** `CheckCombatMode` keeps a target only within a hard-coded 1000 units; make it an `EditAnywhere` value (or read the sight radius) so it can't drift from the perception settings.
 
 **Interview point:** "services are shared between every AI running the tree, so per-AI state goes in node memory" is a classic Unreal AI gotcha.
+
+## AI: Attack presses mid-combo
+
+**Found:** 14 Dec 2026, preparing AI Part 3 (correction to what I said in Part 1).
+
+**Today:** `UBTTask_SendInputToAbilitySystem` releases and presses `BasicAttack`, returns `Succeeded` straight away, the tree restarts and presses again a moment later. While `UGA_Combo` is playing, those presses do nothing: the combo has `BlockAbilitiesWithTag = basicattack`, so it can't start twice, and it advances to the next section only on the `BasicAttack1InputPressed` / `BasicAttackInputPressed` gameplay events, which `AChrisPlayerCharacter::HandleAbilityInput` sends for players only. Skeletons never send them, so the combo montage plays its sections through on its own (combo01 into combo02, per Christopher) and a new combo starts after it ends.
+
+**Fix:** make the task latent: on `ExecuteTask`, press, bind to the ASC's `OnAbilityEnded` for the combo's spec, and return `InProgress`; call `FinishLatentTask(Succeeded)` when it ends (and handle `AbortTask`). The tree then waits for each swing instead of spamming presses, and the dodge gate (aborts Both) can still interrupt it. Optional: send the combo-advance gameplay events from the task if skeletons should chain combos by "pressing" like players.
+
+**Check in the editor:** the skeleton's combo montage sections (Montage Sections panel), to confirm combo01 links to combo02.

@@ -104,12 +104,12 @@ The numbers match the diagram.
 
 **The dodge stops at the edge, on purpose** – the dodge point is 100 units past the edge of the danger zone (the attack's radius plus a 250 buffer). The Move To counts as "arrived" within **300**, so the skeleton stops about 200 short of it: just outside the attack's radius, where it waits until the attack ends. That makes dodging fair: a skeleton that was already at the edge escapes; one standing right next to the hero doesn't have time to get out.
 
-**Attacking by pressing a button** – the attack task doesn't start an ability by its class. It does exactly what a player's controller does: `ReleaseInputID` then `PressInputID(BasicAttack)`.
+**Attacking by pressing a button** – the attack task doesn't start an ability by its class. It does what a player's controller does: `ReleaseInputID` then `PressInputID(BasicAttack)`.
 
-- **The combo is built around presses** – the skeleton's one ability is a combo montage, and it moves from combo01 to combo02 when the button is pressed again **while it's running**. Pressing the input starts the ability if it isn't running, or tells the running one "pressed again", which moves the combo on. Activating it by class while it's already running would just fail, and the skeleton would never get past the first swing.
-- **Release, then press** – a real button goes down and comes up. Releasing first makes every press a clean tap, instead of the ability thinking the button has been held down since the first swing.
-- **The tree doesn't know which ability it is** – "Basic Attack" is mapped to the combo on the skeleton's ability system component. A different enemy could map the same input to a different attack, with the same tree.
-- **The task succeeds immediately** – it doesn't wait for the swing to finish. The Sequence ends, the tree restarts, the Move To succeeds at once if the hero is still within 100, and the next press moves the combo on. If the hero has stepped away, the skeleton follows first.
+- **The tree doesn't need to know which ability it is** – when the skeleton is given its abilities, each one is stored with an input ID (`GiveAbility` puts it in the ability's spec), and "Basic Attack" is mapped to the skeleton's combo. Pressing that input ID starts whatever ability has it. A different enemy could map the same input to a different attack and use the same tree.
+- **Release, then press** – a real button goes down and comes up. Releasing first makes every press a clean tap, instead of the ability system thinking the button has been held down since the first swing.
+- **The task succeeds immediately** – it doesn't wait for the swing. The Sequence ends, the tree restarts, the Move To succeeds at once if the hero is still within 100, and the task presses again. If the hero has stepped away, the skeleton follows first.
+- **Presses mid-combo do nothing** – the combo blocks itself from starting a second time while it's playing (it blocks its own basic-attack tag). A hero's combo moves on to its next swing when the player presses again, but that comes from gameplay events the **player's** input code sends alongside the press, and a skeleton never sends them. The skeleton's combo montage plays its two swings through on its own; once it ends, the next press starts a new combo. Those extra presses are harmless but wasted, so a task that waits for the combo to end is on my list.
 
 **Pausing the brain** – when the body is dead, stunned or knocked back, it must stay still. The controller listens for those three tags on the skeleton's ability system component: tag added → `StopLogic`; tag removed → `StartLogic`. Two checks stop the brain waking up when it shouldn't:
 
@@ -139,7 +139,7 @@ The numbers match the diagram.
 
 - **Decisions in C++ services, the tree kept small** – the tree only says what to do in what order; the "why" lives in services I can debug and tune. Three branches are easy to read at a glance.
 - **Priority from left to right, with aborts** – dodging must interrupt everything, and spotting an enemy must interrupt a walk. "Aborts Both" does that without any extra code.
-- **Press the input like a player** – skeletons use the same ability system and the same combo as heroes, so a fix to the combo fixes both, and the tree works for any enemy whatever its attack is.
+- **Press the input like a player** – skeletons use the same ability system and the same combo ability as heroes, so a fix to the combo fixes both, and the tree works for any enemy whatever its attack is.
 - **Remember for 5 seconds, forget the dead at once** – skeletons stay committed to a chase, but never waste time on a corpse.
 - **Pause the brain, don't fight the body** – stopping the tree while dead, stunned or knocked back means the abilities that play those reactions never have to compete with Move To.
 
