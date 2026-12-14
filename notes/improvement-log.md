@@ -476,3 +476,9 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 6. Branch 2 moves to `FlankPosition`, then attacks.
 
 **Test:** 6 skeletons on one hero, kill one mid-fight; the others should not move, and a newcomer should take the freed slot.
+
+## AI: Minimum for distribution has no effect
+
+**Found:** 14 Dec 2026, AI page Part 2 review.
+
+`MinSkeletonsForDistribution` (4) is meant to stop the "no more than 80% at one flag" rule with small numbers. But the cap is `ceil(alive × 0.8)` and `CountAlliesAssignedTo` leaves the asking skeleton out, so with 1–4 alive the cap already equals the number alive (1, 2, 3, 4) and nobody is ever moved. Distribution only starts at 5 skeletons whatever the minimum says. Not a bug, just a setting that does nothing at 4 or below. Either remove it or explain it in a comment; if smaller groups should split earlier, lower the ratio instead.
