@@ -1,20 +1,75 @@
 {
   "ref": "v0.9.0",
   "symbols": {
+    "AChrisAIController::BeginPlay": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 92,
+      "end": 97
+    },
+    "AChrisAIController::CheckForLowHealthHeroes": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 310,
+      "end": 353
+    },
+    "AChrisAIController::ClearAndDisableAllSenses": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 223,
+      "end": 236
+    },
+    "AChrisAIController::EnableAllSenses": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 238,
+      "end": 244
+    },
     "AChrisAIController::ForgetActorIfDead": {
       "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
       "start": 201,
       "end": 221
+    },
+    "AChrisAIController::GetNextPerceivedActor": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 185,
+      "end": 199
     },
     "AChrisAIController::OnPossess": {
       "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
       "start": 41,
       "end": 90
     },
+    "AChrisAIController::PawnDeadTagUpdated": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 246,
+      "end": 271
+    },
+    "AChrisAIController::PawnFallBackTagUpdated": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 292,
+      "end": 308
+    },
     "AChrisAIController::PawnStunTagUpdated": {
       "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
       "start": 273,
       "end": 290
+    },
+    "AChrisAIController::SetCurrentTarget": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 169,
+      "end": 183
+    },
+    "AChrisAIController::StopAIBehavior": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 109,
+      "end": 130
+    },
+    "AChrisAIController::TargetForgotten": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 149,
+      "end": 157
+    },
+    "AChrisAIController::TargetPerceptionUpdated": {
+      "path": "Source/AnimationTesting/Private/AI/ChrisAIController.cpp",
+      "start": 132,
+      "end": 147
     },
     "AChrisCharacter": {
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.h",
@@ -685,6 +740,16 @@
       "path": "Source/AnimationTesting/Private/AI/BTService_CheckCombatMode.cpp",
       "start": 53,
       "end": 132
+    },
+    "UBTService_CheckCombatMode::TickNode": {
+      "path": "Source/AnimationTesting/Private/AI/BTService_CheckCombatMode.cpp",
+      "start": 204,
+      "end": 404
+    },
+    "UBTTask_SendInputToAbilitySystem::ExecuteTask": {
+      "path": "Source/AnimationTesting/Private/AI/BTTask_SendInputToAbilitySystem.cpp",
+      "start": 12,
+      "end": 31
     },
     "UBackHintWidget::SynchronizeProperties": {
       "path": "Source/AnimationTesting/Private/Widgets/BackHintWidget.cpp",
