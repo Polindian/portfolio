@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1124" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="The HUD bound to GAS in sixteen numbered steps. Built once per match: 1, SpawnGameplayWidget creates the HUD for the local player only, adds it to the screen and configures the abilities; 2, the HUD's NativeConstruct finds the hero's ability system component; 3, each bar and stat reads its value now and then subscribes to that attribute's change event; 4, the ability list adds one gauge per ability, using the ability's class default object, with its icon from a data table, and each gauge subscribes to four ability system events. Numbers change: 5, the server changes Health, which replicates to the client, where OnRep_Health calls GAMEPLAYATTRIBUTE_REPNOTIFY; 6, the attribute's change event fires with the new value, not the damage; 7, ValueChanged uses the cached max and MaxValueChanged the cached value, and SetValue redraws the percentage and the text; 8, overhead bars show a yellow trail that waits half a second then drains, and the level gauge eases towards a target set by events. A cooldown: 9, pressing the key predicts the ability on your PC, CommitAbility spends mana and starts the cooldown, and AbilityCommittedCallbacks tells every gauge; 10, each gauge checks whether the committed ability instance's class default object is its own; 11, it asks the ability for the remaining time and duration, and on a client, where the cooldown effect hasn't arrived yet, falls back to the configured duration; 12, StartCooldown refuses zero, starts a one-shot finish timer for the end and a repeating 0.1 second update timer for the number and sweep. Everything else: 13, mana changes grey out an icon that can't be afforded, levelling up updates the pips, cost and cooldown, and upgrade points show a glow; 14, at round start the server removes cooldowns and applies the heavy ability cooldowns, and the HUD calls ResetAllCooldowns and StartRoundCooldown; 15, the crosshair shows while its gameplay tag count is above zero and centres itself using the viewport scale; 16, the same value gauge is used over every other hero's head, with the trail on and team colours, and hidden on your own. The one idea: widgets read once and then listen for events; abilities never know the HUD exists.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">HUD widgets (your screen only)</text>
+<rect x="302" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="324" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Ability system</text>
+<rect x="582" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="604" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Server</text>
+<rect x="10" y="38" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">BUILT ONCE PER MATCH · READ NOW, THEN LISTEN</text>
+<rect x="28" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Create the HUD</text>
+<text x="42" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SpawnGameplayWidget</text>
+<text x="42" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">local player only</text>
+<text x="42" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AddToViewport</text>
+<text x="42" y="174" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ConfigureAbilities</text>
+<rect x="294" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="310" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="310" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Find the hero’s ASC</text>
+<text x="308" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UGameplayWidget::</text>
+<text x="308" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  NativeConstruct</text>
+<text x="308" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetAbilitySystem</text>
+<text x="308" y="174" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  Component(pawn)</text>
+<rect x="560" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Bars and stats</text>
+<text x="574" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">read the value now</text>
+<text x="574" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">then subscribe to its</text>
+<text x="574" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">change event</text>
+<text x="574" y="174" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetAndBoundGameplay</text>
+<text x="574" y="192" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  Attribute</text>
+<rect x="826" y="72" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">One gauge per ability</text>
+<text x="840" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AddItem(ability CDO)</text>
+<text x="840" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">icon from a data table</text>
+<text x="840" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">each gauge subscribes</text>
+<text x="840" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">to 4 ASC events</text>
+<path d="M276 143 L290 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 143 L556 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 143 L822 143" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="250" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="274" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">NUMBERS CHANGE · THE HUD IS TOLD, IT NEVER ASKS</text>
+<rect x="28" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="304" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Server changes Health</text>
+<text x="42" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">replicates to the client</text>
+<text x="42" y="350" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnRep_Health →</text>
+<text x="42" y="368" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GAMEPLAYATTRIBUTE_</text>
+<text x="42" y="386" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  REPNOTIFY</text>
+<rect x="294" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="304" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="328" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Change event fires</text>
+<text x="308" y="332" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetGameplayAttribute</text>
+<text x="308" y="350" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  ValueChangeDelegate</text>
+<text x="308" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">sends the NEW value</text>
+<text x="308" y="386" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">(not the damage)</text>
+<rect x="560" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="594" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Redraw the bar</text>
+<text x="574" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">ValueChanged + cached max</text>
+<text x="574" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">MaxValueChanged + cached</text>
+<text x="574" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">  value</text>
+<text x="574" y="386" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetValue: %, "75/100"</text>
+<rect x="826" y="284" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="304" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="308" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="860" y="309" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Trail and smoothing</text>
+<text x="840" y="332" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">overhead bars: yellow</text>
+<text x="840" y="350" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">waits 0.5 s, drains</text>
+<text x="840" y="368" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">level gauge: event sets</text>
+<text x="840" y="386" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a target, tick eases to it</text>
+<path d="M276 355 L290 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M542 355 L556 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M808 355 L822 355" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="462" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="486" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">A COOLDOWN · FROM KEY PRESS TO READY</text>
+<rect x="28" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="516" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">9</text>
+<text x="62" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Commit on your PC</text>
+<text x="42" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">press → ability predicts</text>
+<text x="42" y="562" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">CommitAbility: mana,</text>
+<text x="42" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">cooldown</text>
+<text x="42" y="598" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AbilityCommittedCallbacks</text>
+<text x="42" y="616" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">→ every gauge</text>
+<rect x="294" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="310" cy="516" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="310" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">10</text>
+<text x="328" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Is it mine?</text>
+<text x="308" y="544" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AbilityCommitted</text>
+<text x="308" y="562" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Ability->GetClass()</text>
+<text x="308" y="580" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  ->GetDefaultObject()</text>
+<text x="308" y="598" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  == AbilityCDO</text>
+<text x="308" y="616" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">instance → its class CDO</text>
+<rect x="560" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="516" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">11</text>
+<text x="594" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">How long?</text>
+<text x="574" y="544" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">ask the ability for</text>
+<text x="574" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">remaining and duration</text>
+<text x="574" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">client gets 0 (effect not</text>
+<text x="574" y="598" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">here yet) → use the</text>
+<text x="574" y="616" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">configured duration</text>
+<rect x="826" y="496" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="516" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="520" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">12</text>
+<text x="860" y="521" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Two timers</text>
+<text x="840" y="544" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">StartCooldown: ≤ 0 → stop</text>
+<text x="840" y="562" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">finish timer: once, at</text>
+<text x="840" y="580" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the end → ready</text>
+<text x="840" y="598" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">update timer: every 0.1 s</text>
+<text x="840" y="616" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">→ number and sweep</text>
+<path d="M276 567 L290 567" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 567 L556 567" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 567 L822 567" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="674" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="698" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">EVERYTHING ELSE ON THE HUD</text>
+<rect x="28" y="708" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="728" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="732" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">13</text>
+<text x="62" y="733" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Icon state</text>
+<text x="42" y="756" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">mana changed →</text>
+<text x="42" y="774" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UpdateCanCast (grey)</text>
+<text x="42" y="792" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">level up → pips, new</text>
+<text x="42" y="810" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">cost and cooldown</text>
+<text x="42" y="828" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">points → upgrade glow</text>
+<rect x="294" y="708" width="246" height="142" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="310" cy="728" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="310" y="732" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">14</text>
+<text x="328" y="733" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Round start</text>
+<text x="308" y="756" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">server: remove cooldowns,</text>
+<text x="308" y="774" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">apply heavy cooldowns</text>
+<text x="308" y="792" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">HUD: ResetAllCooldowns</text>
+<text x="308" y="810" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">→ StartRoundCooldown</text>
+<rect x="560" y="708" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="728" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="732" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">15</text>
+<text x="594" y="733" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Crosshair</text>
+<text x="574" y="756" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">RegisterGameplayTagEvent</text>
+<text x="574" y="774" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">count > 0 → show</text>
+<text x="574" y="792" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">tick: screen centre</text>
+<text x="574" y="810" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">÷ viewport scale</text>
+<rect x="826" y="708" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="728" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="732" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">16</text>
+<text x="860" y="733" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Overhead bars</text>
+<text x="840" y="756" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">everyone else’s hero</text>
+<text x="840" y="774" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">same value gauge,</text>
+<text x="840" y="792" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">trail on, team colour</text>
+<text x="840" y="810" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">hidden on your own</text>
+<rect x="10" y="886" width="1080" height="116" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="910" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">THE ONE IDEA</text>
+<text x="28" y="932" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Every HUD element reads its starting value once, then subscribes to an event on the ability system and only redraws when told.</text>
+<text x="28" y="956" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">The ability never knows the HUD exists: it changes attributes, commits and adds tags; the widgets listen.</text>
+<text x="28" y="980" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">The exceptions tick on purpose: the damage trail and level gauge animate, and the flag gauges read their flag.</text>
+<rect x="10" y="1026" width="1080" height="86" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="1050" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">LINKS</text>
+<text x="28" y="1070" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">GAS and combat: attributes, abilities, cooldown effects · networking: prediction and the cooldown bug · pages and overlays: layers</text>
+</svg>

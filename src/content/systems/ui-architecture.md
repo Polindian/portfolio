@@ -524,6 +524,129 @@ The cost is that the ranking rules exist in two places, in C++ and in Python, so
 - **Raw counts, rounding only for display** – the sort always works with the true values.
 - **One way in for data, sorted on arrival** – I could build and test the board with fake data first, and it never depends on its source being sorted.
 
+### HUD bound to GAS
+
+<figure class="diagram">
+  <a href="../../diagrams/ui-hud.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-hud.svg" alt="The HUD bound to GAS in sixteen numbered steps. Built once per match: 1, SpawnGameplayWidget creates the HUD for the local player only, adds it to the screen and configures the abilities; 2, the HUD's NativeConstruct finds the hero's ability system component; 3, each bar and stat reads its value now and then subscribes to that attribute's change event; 4, the ability list adds one gauge per ability, using the ability's class default object, with its icon from a data table, and each gauge subscribes to four ability system events. Numbers change: 5, the server changes Health, which replicates to the client, where OnRep_Health calls GAMEPLAYATTRIBUTE_REPNOTIFY; 6, the attribute's change event fires with the new value, not the damage; 7, ValueChanged uses the cached max and MaxValueChanged the cached value, and SetValue redraws the percentage and the text; 8, overhead bars show a yellow trail that waits half a second then drains, and the level gauge eases towards a target set by events. A cooldown: 9, pressing the key predicts the ability on your PC, CommitAbility spends mana and starts the cooldown, and AbilityCommittedCallbacks tells every gauge; 10, each gauge checks whether the committed ability instance's class default object is its own; 11, it asks the ability for the remaining time and duration, and on a client, where the cooldown effect hasn't arrived yet, falls back to the configured duration; 12, StartCooldown refuses zero, starts a one-shot finish timer for the end and a repeating 0.1 second update timer for the number and sweep. Everything else: 13, mana changes grey out an icon that can't be afforded, levelling up updates the pips, cost and cooldown, and upgrade points show a glow; 14, at round start the server removes cooldowns and applies the heavy ability cooldowns, and the HUD calls ResetAllCooldowns and StartRoundCooldown; 15, the crosshair shows while its gameplay tag count is above zero and centres itself using the viewport scale; 16, the same value gauge is used over every other hero's head, with the trail on and team colours, and hidden on your own. The one idea: widgets read once and then listen for events; abilities never know the HUD exists." /></a>
+  <figcaption>Every part of the HUD reads its starting value once, then listens to the ability system and only redraws when told; a cooldown runs from the commit event to two timers.</figcaption>
+</figure>
+
+#### What it does
+
+During a match, the HUD shows your health and mana bars with their numbers, your stats (attack damage, armour, move speed, intelligence, strength), your level and experience, and one icon per ability. Each icon shows its mana cost, a sweep and countdown while it's on cooldown, how many times it has been levelled, a greyed-out look when you can't afford it, and a glow when you have an upgrade point to spend. A crosshair appears while you're aiming, and every other hero has a small health and mana bar over their head, green for teammates and red for enemies, with a yellow "damage trail" that shows how much they just lost.
+
+#### The short version
+
+Nothing on the HUD checks a value every frame. Each part reads its starting value **once**, then **subscribes to an event** on the hero's Ability System Component (ASC) and only redraws when that event fires: an attribute changing, an ability being committed, a tag being added. The abilities never know the HUD exists; they change attributes, commit and add tags, and the widgets listen.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Create the HUD | [`SpawnGameplayWidget`](code:AChrisPlayerController::SpawnGameplayWidget): local player only → `CreateWidget` → `AddToViewport` → `ConfigureAbilities` | Player controller |
+| 2 | Find the hero's ASC | [`UGameplayWidget::NativeConstruct`](code:UGameplayWidget::NativeConstruct) → `GetAbilitySystemComponent(GetOwningPlayerPawn())` | HUD |
+| 3 | Bars and stats | [`SetAndBoundGameplayAttribute`](code:UValueGauge::SetAndBoundGameplayAttribute) / [`BindToAttribute`](code:UStatsGauge::BindToAttribute): read the value → subscribe to its change event | Bars, stats |
+| 4 | One gauge per ability | [`UAbilityListView::ConfigureAbilities`](code:UAbilityListView::ConfigureAbilities): `AddItem(ability CDO)` → [`AbilityGaugeGenerated`](code:UAbilityListView::AbilityGaugeGenerated): icon from a data table → [`UAbilityGauge::NativeConstruct`](code:UAbilityGauge::NativeConstruct): subscribe to four ASC events | Ability list |
+| 5 | Server changes Health | Damage on the server → Health replicates → `OnRep_Health` → `GAMEPLAYATTRIBUTE_REPNOTIFY` | Server → client |
+| 6 | Change event fires | `GetGameplayAttributeValueChangeDelegate(Health)` broadcasts the new value | ASC |
+| 7 | Redraw the bar | [`ValueChanged`](code:UValueGauge::ValueChanged) or [`MaxValueChanged`](code:UValueGauge::MaxValueChanged) → [`SetValue`](code:UValueGauge::SetValue): percentage and "75/100" | Bar |
+| 8 | Trail and smoothing | [`UValueGauge::NativeTick`](code:UValueGauge::NativeTick) drains the yellow trail; [`ULevelGaugeWidget::NativeTick`](code:ULevelGaugeWidget::NativeTick) eases towards the target set by [`UpdateGauge`](code:ULevelGaugeWidget::UpdateGauge) | Bars, level |
+| 9 | Commit on your PC | Key press → the ability predicts → `CommitAbility` (mana, cooldown) → `AbilityCommittedCallbacks` | Ability system |
+| 10 | Is it mine? | [`AbilityCommitted`](code:UAbilityGauge::AbilityCommitted): `Ability->GetClass()->GetDefaultObject() == AbilityCDO` | Every ability gauge |
+| 11 | How long? | `GetCooldownTimeRemainingAndDuration` → 0 on a client → `GetCooldownDurationFor(AbilityCDO, ASC, Level)` | Ability gauge |
+| 12 | Two timers | [`StartCooldown`](code:UAbilityGauge::StartCooldown): refuse ≤ 0 → finish timer once ([`CooldownFinished`](code:UAbilityGauge::CooldownFinished)) + update timer every 0.1 s ([`UpdateCooldown`](code:UAbilityGauge::UpdateCooldown)) | Ability gauge |
+| 13 | Icon state | Mana → [`UpdateCanCast`](code:UAbilityGauge::UpdateCanCast); level up → [`AbilitySpecUpdated`](code:UAbilityGauge::AbilitySpecUpdated); points → [`UpgradePointUpdated`](code:UAbilityGauge::UpgradePointUpdated) | Ability gauge |
+| 14 | Round start | Server: `ResetAllCooldowns`, `ApplyHeavyAbilityCooldowns` → HUD: [`ResetAllCooldowns`](code:UGameplayWidget::ResetAllCooldowns) → [`StartRoundCooldown`](code:UAbilityGauge::StartRoundCooldown) on each gauge | Server, HUD |
+| 15 | Crosshair | [`UCrosshairWidget::NativeConstruct`](code:UCrosshairWidget::NativeConstruct): `RegisterGameplayTagEvent(crosshair tag)` → [`CrosshairTagUpdated`](code:UCrosshairWidget::CrosshairTagUpdated); tick → [`UpdateCrosshairPosition`](code:UCrosshairWidget::UpdateCrosshairPosition) | Crosshair |
+| 16 | Overhead bars | [`ConfigureOverheadStatusWidget`](code:AChrisCharacter::ConfigureOverheadStatusWidget) → [`ConfigureWithASC`](code:UOverheadStatsGauge::ConfigureWithASC) (trail on) → [`ConfigureTeamColor`](code:UOverheadStatsGauge::ConfigureTeamColor) | Every other hero |
+
+#### How it works
+
+**Only on your screen** – the HUD is created by your player controller, and only if it's the local one (`IsLocalPlayerController()`). The dedicated server and other players' machines never build your HUD (see [Authority model](../networking-and-replication/#authority-model)).
+
+**Read once, then listen** – every gauge does two things when it's set up, in this order:
+
+1. **Read the value now**, with `GetGameplayAttributeValue`, and draw it.
+2. **Subscribe** to that attribute's change event, so it's told about every change from then on.
+
+The order matters. The change event only fires when the value **changes**; if a gauge only subscribed, it would show the Blueprint's placeholder until the first change, and something like max health might not change for a whole match.
+
+**Why events instead of checking every frame** – a **tick** is one update of the game loop, normally once per frame, so about 60 times a second. A player can go a long time without taking damage or spending mana, and checking every bar 60 times a second would be wasted work. With events, a bar costs nothing until its number changes. It's also always right: the event sends the **new value**, and the bar simply draws `value ÷ max`. It never subtracts damage itself, so it can't drift out of step with the real number.
+
+**How a client hears about a change** – health is changed on the server, which is the authority. The new value replicates down to your machine, where your attribute set's `OnRep_Health` runs `GAMEPLAYATTRIBUTE_REPNOTIFY`. That macro tells the ASC, and the ASC fires the change event the HUD subscribed to. So the same HUD code works on a listen server, a client or in single player: it only ever listens to the ASC.
+
+**Why the gauge caches both numbers** – "cached" means a saved copy of the latest value, so it doesn't have to be fetched again. Each change event only carries **one** number: the health event carries the new health, the max-health event carries the new max. Drawing the bar needs both, so the gauge keeps the latest of each. When Iron Clad raises max health from 100 to 200, `MaxValueChanged` arrives with 200, combines it with the cached health (say 70) and draws 70/200: the bar gets shorter, because only an effect that changes Health itself can raise your health.
+
+**The damage trail** – the overhead bars have two bars stacked: a yellow one behind and the real red one in front, with the red bar's background made transparent so the yellow shows through. When health drops, the red bar snaps down straight away and the yellow stays where it was, so the gap shows exactly how much was lost. The yellow waits 0.5 s, then drains at 40% of the bar per second until it meets the red. Another hit before it starts draining restarts the 0.5 s wait. Heals are handled differently depending on where they land:
+
+- **A heal below the yellow bar:** the red creeps up and the yellow keeps draining down until they meet.
+- **A heal above the yellow bar:** the yellow snaps up to it, so there's never a yellow trail for healing.
+
+Draining needs a little movement every frame, so this is one of the few places the HUD ticks on purpose. The first line of `NativeTick` returns straight away when there's nothing to drain. Your own HUD bar has the trail turned off; it's switched on for the overhead bars.
+
+**The level gauge eases** – experience changes arrive as events, which set a **target** percentage; the gauge's tick then eases the displayed value towards it with `FInterpTo`, which slows down as it gets close, so the ring fills smoothly instead of jumping.
+
+#### Cooldowns, step by step
+
+This is the most involved part of the HUD, because it crosses the ability system, prediction and two timers.
+
+**1. Each ability gets a gauge, built from its CDO.** Unreal keeps one **Class Default Object** for every class: a template holding its default values, and there's only ever one per class. When the match starts, the player controller hands the HUD the hero's list of ability **classes**, and the ability list view adds each class's CDO as a list item. A list view needs one object per row, the CDO is always available, and it holds everything the icon needs before you've ever cast the ability: its cost, its cooldown effect and its class. Each row becomes a `UAbilityGauge`, which looks up its icon in a data table and stores the CDO as `AbilityCDO`.
+
+**2. Each gauge subscribes to four events on the ASC:**
+
+- **an ability was committed** (`AbilityCommittedCallbacks`), which starts its cooldown;
+- **an ability's spec changed** (`AbilitySpecDirtiedCallbacks`), for example it was levelled up;
+- **mana changed**, so it can grey itself out when you can't afford it;
+- **upgrade points changed**, so it can glow when you can level it.
+
+**3. You press the key, and the ability commits on your machine.** Abilities are predicted (see [GAS over the network](../networking-and-replication/#gas-over-the-network)): your PC runs the ability straight away without waiting for the server. Part of that is `CommitAbility`, the moment the ability pays its mana and starts its cooldown. The ASC then fires `AbilityCommittedCallbacks`.
+
+**4. Every gauge hears about it, and each checks whether it's theirs.** The commit event goes to all of the gauges, and it passes the ability **instance**: the actual object running the ability for your hero. Your abilities are instanced, so that's a separate object from the CDO, and comparing the two directly would never match. So each gauge asks the instance for its class, then for that class's CDO, and compares that with its own: `Ability->GetClass()->GetDefaultObject() == AbilityCDO`. Only the gauge for that ability carries on.
+
+**5. It asks how long the cooldown is, and on a client gets 0.** The gauge asks the ability for the cooldown time remaining and its full duration. Against the dedicated server, both came back as 0 at that moment: the commit had happened on your machine, but the cooldown effect it reads was still on its way from the server. Your PC runs ahead of the server; that's the point of prediction. So when the answer is 0, the gauge works out the duration itself from the ability's cooldown effect at its current level (`GetCooldownDurationFor`) and uses that.
+
+**6. The bug this fixed** – before that fallback, the 0 went straight into the timers. A timer set to fire after 0 seconds never fires at all, so the "cooldown finished" timer never ran, and nothing ever stopped the countdown. Meanwhile the update timer kept subtracting 0.1 every 0.1 s, so the counter went 0, −0.1, −0.2, … forever, but only when playing against the dedicated server. There are now two fixes: the fallback above gives the gauge a real duration, and `StartCooldown` refuses to start at all if either number is 0 or less, and just shows the ability as ready.
+
+**7. Two timers run the cooldown.**
+
+- **The finish timer** fires **once**, after the full time remaining, and runs `CooldownFinished`: the counter is hidden and the icon goes back to ready.
+- **The update timer** repeats every 0.1 s and runs `UpdateCooldown`: it takes 0.1 off the time remaining, updates the number (whole seconds above 1, two decimals below 1) and moves the sweep on the icon's material.
+
+The finish timer is what decides when the ability is **ready**; the update timer is only the display. So even if the countdown's own arithmetic were slightly off, the icon would still become ready at exactly the right moment.
+
+**8. The downside of counting its own copy** – `UpdateCooldown` subtracts 0.1 from its **own copy** of the time instead of asking the ability system how long is really left. That's cheap, but if the real cooldown changes after it starts, the icon doesn't know. If the server rejected the cast and removed the predicted cooldown, or a cooldown-reduction effect landed, the icon would keep counting the old time. Listening for the cooldown tag being removed would fix that; it's on my list.
+
+**The rest of the icon** – the icon's material takes a few numbers and draws everything from them:
+
+- **Can I cast it?** Whenever mana changes, `UpdateCanCast` checks the cost and whether the ability has been learned, and greys the icon out if not.
+- **Level up** – when an ability's spec changes, the gauge updates its level pips and recalculates the cost and cooldown shown for the new level.
+- **Upgrade glow** – when your upgrade points change, the icon glows if you have a point to spend.
+- **Round start** – the server removes every cooldown and puts the heavy abilities back on cooldown, so nobody starts a round with their strongest move ready. When the countdown ends, the HUD calls `StartRoundCooldown` on every gauge to show the same thing.
+
+**The crosshair listens for a tag** – the crosshair appears while the hero has a crosshair **gameplay tag**, and the aiming ability adds that tag to its own character. The ability never touches the HUD: it doesn't need to find the player controller, the HUD or the crosshair widget, and on the dedicated server, which has no HUD, and on skeletons, which have no screen, nothing needs special-casing. Any future aiming ability gets a crosshair just by adding the tag. The widget listens with `RegisterGameplayTagEvent`, which reports the tag's **count**, because the same tag can be added by more than one thing. It shows the crosshair while the count is above 0, so if two things want it and one stops, it stays.
+
+**Centring the crosshair** – the player controller reports the screen size in real pixels (3840 × 2160 on a 4K monitor), but UMG positions widgets in **scaled** units, because it scales the whole interface up on bigger screens so it isn't tiny. So the centre is divided by the viewport scale: on 4K, with a scale of 2, the real centre (1920, 1080) becomes (960, 540) in UMG units. Without the division, the crosshair would land in the bottom-right corner. It only repositions while it's visible.
+
+**Bars over every hero's head** – each character has a widget component that draws a small `UOverheadStatsGauge` above it, using the same value gauge as the HUD, with the damage trail switched on and the text hidden. It's coloured by comparing the character's team with yours: green for teammates, red for enemies. Your own overhead bar is hidden, because you have the HUD.
+
+**Links to other sections**
+
+- **[GAS & combat](../gas-and-combat/)** – the attributes, abilities and cooldown effects the HUD listens to.
+- **[GAS over the network](../networking-and-replication/#gas-over-the-network)** – prediction, which is why a client's commit arrives before the cooldown effect.
+- **[Challenges & bugs (networking)](../networking-and-replication/#cooldown-counters-ran-into-negative-numbers-on-the-dedicated-server)** – the negative cooldown counter.
+- **Pages & overlays** (above) – the layers the HUD sits under: banners, match stats, the pause menu and loading screen.
+
+#### Why I designed it this way
+
+- **Read once, then listen** – the HUD costs nothing while nothing changes, and it can't drift from the real values.
+- **The ability system doesn't know about the HUD** – abilities change attributes and add tags; the HUD decides how to show them. The same abilities work on the server, on skeletons and on any machine.
+- **Gauges built from CDOs** – one object per ability class, available before the ability has ever run.
+- **A fallback duration, and a refusal to start at 0** – prediction means the client can be ahead of the server, so the HUD can't assume the server's data has arrived.
+- **A separate finish timer** – the moment an ability becomes ready doesn't depend on the countdown display.
+- **Tick only where something animates** – the damage trail, the level ring and the crosshair position tick; everything else waits for events.
+
 ## How it connects
 
 - Online Backend — session search & leaderboard data

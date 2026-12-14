@@ -36,6 +36,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Leaderboard improvements** (see "Leaderboard findings" under UI): highlight your own row by PUID, a final tie-breaker so equal players don't swap, and a loading state on the first open.
 - **Controller focus safety net:** when a controller key reaches the player controller because no widget took it, put focus back on the current screen's default button (see "Focus safety net" under UI).
 - **Value gauge ticking:** only tick while the damage trail is draining (see "Value gauges tick every frame" under UI). Measure first.
+- **Ability gauge fixes** (see "Ability gauge findings" under UI): clear the update timer in `CooldownFinished`, no upgrade glow at max level, and stop the stats gauges binding twice.
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -361,4 +362,14 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **Measure first:** check the cost with Unreal Insights (`-trace=cpu`, look for Slate / UMG tick time) in a full match with all skeletons spawned. Only change it if it shows up.
 
 **Fix (if worth it):** set the gauge's Tick Frequency to Never in the Widget Blueprint and drain the trail with a looping timer instead: start it in `SetValue` when damage is taken, clear it in the drain step once `DamageBarPercent` reaches `TargetPercent`. Then idle bars cost nothing.
+
+## UI: Ability gauge findings
+
+**Found:** 14 Dec 2026, UI page part 6.
+
+- **The update timer is never stopped** – `UAbilityGauge::CooldownFinished` clears `CooldownTimerHandle` (the one-shot finish timer, which has already fired) but not `CooldownTimerUpdateHandle`. So after an ability's first cooldown, `UpdateCooldown` keeps running every 0.1 s for the rest of the match: `CachedCooldownTimeRemaining` goes negative and the sweep parameter becomes `1 - (negative / 0)`, which is infinity. The counter text is hidden, so nobody sees it, which is why it went unnoticed. Fix: also `ClearTimer(CooldownTimerUpdateHandle)` in `CooldownFinished` (or call `ResetCooldownVisual()`, which clears both).
+- **Upgrade glow shows at max level** – in `UAbilityGauge::UpgradePointUpdated`, the max-level branch sets `UpgradePointAvailable` to 0, but the next line always sets it again from `HasUpgradePoint`, overwriting the 0. A maxed ability glows "upgrade me" whenever you have a point. Fix: `const bool bShowGlow = HasUpgradePoint && !(AbilitySpec && IsAbilityAtMaxLevel(*AbilitySpec));` and set the parameter once.
+- **The countdown trusts its own copy** – `UpdateCooldown` subtracts 0.1 from `CachedCooldownTimeRemaining` instead of asking the ability system. If the real cooldown changes after it starts (the server rejects the cast and removes the predicted cooldown, or a cooldown-reduction effect lands), the icon keeps counting the old time. Option: listen for the cooldown tag being removed (`RegisterGameplayTagEvent` on the ability's cooldown tag) and finish early, or re-read the remaining time each update with `GetCooldownTimeRemainingAndDuration`.
+- **Stats gauges can bind twice** – `UStatsGauge::NativeConstruct` binds to its `Attribute` (EditAnywhere) and `UGameplayWidget::NativeConstruct` then calls `BindToAttribute` on the same gauge. If the attribute is also set in the Designer, every change updates the text twice. Pick one: bind only in `BindToAttribute`.
+- **Smaller notes** – `ConfigureWithWidgetData` loads each icon with `LoadSynchronous()` (a possible hitch when the HUD is built; fine for four icons); `UFlagCaptureGaugeWidget` finds its flag with `GetAllActorsOfClass` and reads it every tick, which is fine for a handful of flags but is polling rather than events.
 

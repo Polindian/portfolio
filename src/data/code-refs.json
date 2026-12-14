@@ -36,6 +36,11 @@
       "start": 60,
       "end": 64
     },
+    "AChrisCharacter::ConfigureOverheadStatusWidget": {
+      "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
+      "start": 207,
+      "end": 230
+    },
     "AChrisCharacter::DeathMontageFinished": {
       "path": "Source/AnimationTesting/Private/Character/ChrisCharacter.cpp",
       "start": 303,
@@ -416,6 +421,11 @@
       "start": 89,
       "end": 92
     },
+    "AChrisPlayerController::SpawnGameplayWidget": {
+      "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
+      "start": 116,
+      "end": 127
+    },
     "AChrisPlayerController::ToggleGameplayMenu": {
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
       "start": 145,
@@ -616,10 +626,60 @@
       "start": 7,
       "end": 28
     },
+    "UAbilityGauge::AbilityCommitted": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 103,
+      "end": 126
+    },
+    "UAbilityGauge::AbilitySpecUpdated": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 176,
+      "end": 198
+    },
+    "UAbilityGauge::CooldownFinished": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 148,
+      "end": 154
+    },
+    "UAbilityGauge::NativeConstruct": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 13,
+      "end": 38
+    },
     "UAbilityGauge::StartCooldown": {
       "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
       "start": 128,
       "end": 146
+    },
+    "UAbilityGauge::StartRoundCooldown": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 74,
+      "end": 101
+    },
+    "UAbilityGauge::UpdateCanCast": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 200,
+      "end": 213
+    },
+    "UAbilityGauge::UpdateCooldown": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 156,
+      "end": 165
+    },
+    "UAbilityGauge::UpgradePointUpdated": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityGauge.cpp",
+      "start": 215,
+      "end": 227
+    },
+    "UAbilityListView::AbilityGaugeGenerated": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityListView.cpp",
+      "start": 19,
+      "end": 27
+    },
+    "UAbilityListView::ConfigureAbilities": {
+      "path": "Source/AnimationTesting/Private/Widgets/AbilityListView.cpp",
+      "start": 9,
+      "end": 17
     },
     "UBTService_CheckCombatMode::CheckForAoEDanger": {
       "path": "Source/AnimationTesting/Private/AI/BTService_CheckCombatMode.cpp",
@@ -826,6 +886,21 @@
       "start": 574,
       "end": 587
     },
+    "UCrosshairWidget::CrosshairTagUpdated": {
+      "path": "Source/AnimationTesting/Private/Widgets/CrosshairWidget.cpp",
+      "start": 42,
+      "end": 45
+    },
+    "UCrosshairWidget::NativeConstruct": {
+      "path": "Source/AnimationTesting/Private/Widgets/CrosshairWidget.cpp",
+      "start": 12,
+      "end": 31
+    },
+    "UCrosshairWidget::UpdateCrosshairPosition": {
+      "path": "Source/AnimationTesting/Private/Widgets/CrosshairWidget.cpp",
+      "start": 47,
+      "end": 58
+    },
     "UFlagCaptureGaugeWidget::NativeTick": {
       "path": "Source/AnimationTesting/Private/Widgets/FlagCaptureGaugeWidget.cpp",
       "start": 44,
@@ -910,6 +985,16 @@
       "path": "Source/AnimationTesting/Private/Widgets/GameplayMenu.cpp",
       "start": 23,
       "end": 32
+    },
+    "UGameplayWidget::NativeConstruct": {
+      "path": "Source/AnimationTesting/Private/Widgets/GameplayWidget.cpp",
+      "start": 18,
+      "end": 35
+    },
+    "UGameplayWidget::ResetAllCooldowns": {
+      "path": "Source/AnimationTesting/Private/Widgets/GameplayWidget.cpp",
+      "start": 42,
+      "end": 48
     },
     "UGeneralMenuWidget::CloseMenu": {
       "path": "Source/AnimationTesting/Private/Widgets/GeneralMenuWidget.cpp",
@@ -1095,6 +1180,16 @@
       "path": "Source/AnimationTesting/Private/Widgets/LeaderboardWidget.cpp",
       "start": 87,
       "end": 92
+    },
+    "ULevelGaugeWidget::NativeTick": {
+      "path": "Source/AnimationTesting/Private/Widgets/LevelGaugeWidget.cpp",
+      "start": 44,
+      "end": 55
+    },
+    "ULevelGaugeWidget::UpdateGauge": {
+      "path": "Source/AnimationTesting/Private/Widgets/LevelGaugeWidget.cpp",
+      "start": 57,
+      "end": 81
     },
     "ULobbyWidget::CharacterDefinitionsLoaded": {
       "path": "Source/AnimationTesting/Private/Widgets/LobbyWidget.cpp",
@@ -1321,6 +1416,11 @@
       "start": 24,
       "end": 53
     },
+    "UOverheadStatsGauge::ConfigureWithASC": {
+      "path": "Source/AnimationTesting/Private/Widgets/OverheadStatsGauge.cpp",
+      "start": 12,
+      "end": 22
+    },
     "UPA_CharacterDefinition": {
       "path": "Source/AnimationTesting/Private/Character/PA_CharacterDefinition.h",
       "start": 62,
@@ -1476,6 +1576,11 @@
       "start": 105,
       "end": 218
     },
+    "UStatsGauge::BindToAttribute": {
+      "path": "Source/AnimationTesting/Private/Widgets/StatsGauge.cpp",
+      "start": 39,
+      "end": 47
+    },
     "USwordEquipComponent": {
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerCharacter.h",
       "start": 39,
@@ -1580,6 +1685,26 @@
       "path": "Source/AnimationTesting/Private/GAS/Thrust.cpp",
       "start": 124,
       "end": 173
+    },
+    "UValueGauge::MaxValueChanged": {
+      "path": "Source/AnimationTesting/Private/Widgets/ValueGauge.cpp",
+      "start": 162,
+      "end": 165
+    },
+    "UValueGauge::NativeTick": {
+      "path": "Source/AnimationTesting/Private/Widgets/ValueGauge.cpp",
+      "start": 30,
+      "end": 53
+    },
+    "UValueGauge::SetAndBoundGameplayAttribute": {
+      "path": "Source/AnimationTesting/Private/Widgets/ValueGauge.cpp",
+      "start": 55,
+      "end": 79
+    },
+    "UValueGauge::SetValue": {
+      "path": "Source/AnimationTesting/Private/Widgets/ValueGauge.cpp",
+      "start": 81,
+      "end": 133
     },
     "UValueGauge::ValueChanged": {
       "path": "Source/AnimationTesting/Private/Widgets/ValueGauge.cpp",
