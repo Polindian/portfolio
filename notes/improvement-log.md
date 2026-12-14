@@ -37,6 +37,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Controller focus safety net:** when a controller key reaches the player controller because no widget took it, put focus back on the current screen's default button (see "Focus safety net" under UI).
 - **Value gauge ticking:** only tick while the damage trail is draining (see "Value gauges tick every frame" under UI). Measure first.
 - **Ability gauge fixes** (see "Ability gauge findings" under UI): clear the update timer in `CooldownFinished`, no upgrade glow at max level, and stop the stats gauges binding twice.
+- **Tag-driven cooldown display** shared by ability icons and potions (see "Simpler cooldown display" under UI). Would replace most of the ability gauge fixes above.
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -372,4 +373,21 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **The countdown trusts its own copy** – `UpdateCooldown` subtracts 0.1 from `CachedCooldownTimeRemaining` instead of asking the ability system. If the real cooldown changes after it starts (the server rejects the cast and removes the predicted cooldown, or a cooldown-reduction effect lands), the icon keeps counting the old time. Option: listen for the cooldown tag being removed (`RegisterGameplayTagEvent` on the ability's cooldown tag) and finish early, or re-read the remaining time each update with `GetCooldownTimeRemainingAndDuration`.
 - **Stats gauges can bind twice** – `UStatsGauge::NativeConstruct` binds to its `Attribute` (EditAnywhere) and `UGameplayWidget::NativeConstruct` then calls `BindToAttribute` on the same gauge. If the attribute is also set in the Designer, every change updates the text twice. Pick one: bind only in `BindToAttribute`.
 - **Smaller notes** – `ConfigureWithWidgetData` loads each icon with `LoadSynchronous()` (a possible hitch when the HUD is built; fine for four icons); `UFlagCaptureGaugeWidget` finds its flag with `GetAllActorsOfClass` and reads it every tick, which is fine for a handful of flags but is polling rather than events.
+
+## UI: Simpler cooldown display
+
+**Idea:** 14 Dec 2026, UI page part 6 follow-up.
+
+**Today:** `UAbilityGauge` listens to every ability commit, matches the instance's class CDO, asks for the remaining time, falls back to the configured duration when a client gets 0, then runs its own finish timer and a 0.1 s countdown of its own copy. `UInventoryItemWidget` has a near-copy of the same timer code for potions (which correctly clears both timers).
+
+**Simpler, standard GAS approach: follow the cooldown tag.** Every cooldown effect grants a cooldown tag, and GAS itself decides "on cooldown" by checking for that tag. The UI can do the same:
+
+- Each icon registers `RegisterGameplayTagEvent(<its ability's cooldown tag>, EGameplayTagEventType::NewOrRemoved)` once. No commit event, no CDO matching.
+- Tag added → read the real remaining time and duration from the active effect, show the sweep and number.
+- Tag removed → ready. No finish timer: the effect ending **is** the signal, so server rejections, round resets and cooldown reduction are all followed automatically.
+- While on cooldown, a 0.1 s timer reads the remaining time from the ASC each update instead of subtracting from its own copy.
+- The "client gets 0 at commit" problem disappears, because the widget only reacts once the cooldown effect actually exists on the client.
+- Put it in one reusable `UCooldownDisplay` helper (or widget) used by both `UAbilityGauge` and `UInventoryItemWidget`; potions share one tag (the shared potion cooldown), so all potion slots update together.
+
+**Test:** cast against the dedicated server with network emulation on (PktLag 150), check the icon starts immediately and ends exactly when the ability becomes usable; force a server rejection (e.g. get stunned as you press) and check the icon returns to ready; check round start.
 
