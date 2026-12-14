@@ -43,6 +43,9 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Improve flanking:** finish `GetFlankSlot` / `FlankPosition` so chasers surround a target instead of stacking (see "AI: Behaviour tree findings").
 - **Skeletons attack at the zone edge:** when holding a zone, still attack a target in melee range just outside it (new `bTargetInAttackRange` key + branch; planned for improvements week).
 - **One place picks targets:** merge `CheckForLowHealthHeroes` into `CheckCombatMode`'s scoring (see "AI: Three systems write Target").
+- **Cap chasers per hero:** when picking a target, skip a hero that already has 4+ skeletons on it and take the next best score (see "AI: Target cap and dodge margin").
+- **Dodge stop margin:** test whether dodging skeletons stop just inside the heavy-attack sphere; lower the dodge Move To radius to ~200 if so.
+- **End-of-match skeleton deaths:** play staggered deaths instead of making skeletons vanish; keep it cheap (see "AI: Target cap and dodge margin").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -447,3 +450,15 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **Test:** two heroes in sight, one dropped below 25%; watch the Target key in the AI debugger switch once and stay.
 
 **Note:** Skeleton_BP overrides `MinTimeDeadBeforeReuse` to 4 (code default 5).
+
+## AI: Target cap and dodge margin
+
+**Ideas and findings:** 14 Dec 2026, AI page Part 1 review.
+
+**Target cap (Christopher's idea):** keep choosing by score (not closest), but before locking on, count allies already targeting that hero (the loop in `UBTService_TacticalPosition::GetFlankSlot` already does this count). If 4 or more others are on it, try the next-best score, and so on. Count others, not self, so a skeleton already locked on doesn't drop off when it is the 4th. If every visible hero is full, either attack the best one anyway or go to the flag (decide in testing). Make the cap an `EditAnywhere` value. This is the "attack token" idea many action games use to stop everyone piling on one player.
+
+**Dodge margin:** the dodge point is always `DangerRadius + 250 + 100` from the hero, and the Move To counts as arrived at 300 plus the skeleton's capsule radius. So a skeleton stops with its centre about `DangerRadius + 50 − capsule radius` from the hero, and its capsule edge about 20 units **inside** the danger radius (assuming a ~35 capsule and a sphere centred on the hero). The size of the stun radius doesn't change this; the margin is the same at 300 or 560. Fix options: lower the Acceptable Radius to ~200, raise `DodgeExtraDistance` to ~150, or untick ReachTestIncludesAgentRadius. Test: max-level stun (560) with skeletons at the buffer edge; check who takes the stun.
+
+**Dodge point off the navmesh:** near the arena edge the dodge point can land outside the navmesh. If Move To can't reach it, branch 1 fails and the skeleton falls through to chasing. Test near walls; if it happens, project the point onto the navmesh in `CheckForAoEDanger` (`UNavigationSystemV1::ProjectPointToNavigation`) or pick a sideways escape.
+
+**End-of-match deaths:** death today = death montage, then ragdoll, then dissolve, plus two sounds. With 40–80 skeletons dying in the same frame, the costly parts are the ragdoll physics (CPU, on every client) and the burst of sounds. Keep it cheap: stagger each death by a random 0–1 s, skip the ragdoll for this mass death (montage + dissolve only), skip the dedicated server's cosmetic work, and cap the death scream with Sound Concurrency (e.g. 6 at once). Measure with `stat unit` and Unreal Insights on the weakest test machine, before and after (a possible CV result).
