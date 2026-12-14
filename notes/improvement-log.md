@@ -41,6 +41,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **UI text not translatable:** move `FText::FromString` messages and the leaderboard's `Printf` numbers to `LOCTEXT` or string tables and `FText::Format` (see "UI: Localisation" under UI).
 - **AI tree right branch never runs:** delete sequence 11 and its attack task in BT_Skeleton; nothing needs it (see "AI: Behaviour tree findings").
 - **Improve flanking:** finish `GetFlankSlot` / `FlankPosition` so chasers surround a target instead of stacking (see "AI: Behaviour tree findings").
+- **Skeletons attack at the zone edge:** when holding a zone, still attack a target in melee range just outside it (new `bTargetInAttackRange` key + branch; planned for improvements week).
+- **One place picks targets:** merge `CheckForLowHealthHeroes` into `CheckCombatMode`'s scoring (see "AI: Three systems write Target").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -428,3 +430,20 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 
 - **Archer:** reuse `AProjectileActor` (already used by `UGA_Shoot`). Write a simple skeleton shoot ability (montage + spawn the projectile at a socket) rather than reusing `UGA_Shoot`, which is built around a player holding and releasing aim. Give it its own behaviour tree: keep a distance band, shoot when in range and in line of sight, back off when a hero gets close. The tree is set per AI controller (`BehaviourTree`), so make an archer controller Blueprint. `ASkeletonBarrack` only spawns one `SkeletonClass`, so it needs a second class (or a weighted list) and the pool needs to reuse by class. Needs an archer mesh and bow animations.
 - **New maps:** easy in code as long as the map has the same three flags (`UpdateGoal` finds flags by ZoneID 1–3 and treats zone 1 as team 0's base). Each map needs its navmesh, barracks, player starts and flags placed. A map with a different number of flags would need `UpdateGoal` changed. The art and level design are the big time cost.
+
+## AI: Three systems write Target
+
+**Found:** 14 Dec 2026, AI page Part 1 prep.
+
+**Today:** three different pieces of code write the `Target` key:
+1. `AChrisAIController::TargetPerceptionUpdated`: the first enemy seen, if there's no target yet (and `TargetForgotten` picks `GetNextPerceivedActor()`, which is just index 0).
+2. `AChrisAIController::CheckForLowHealthHeroes`: every 0.5 s, overrides with the closest hero under 25% health.
+3. `UBTService_CheckCombatMode`: scores every enemy (distance, hero, on a flag, low health +300, level), rechecks every 2 s, and only switches if the new one scores 150+ more so targets don't flicker.
+
+**Problem:** (2) bypasses (3)'s anti-flicker rule and double-counts low health, and (1) picks an arbitrary enemy that (3) then has to correct. Hard to reason about which one "wins".
+
+**Fix:** let CheckCombatMode be the only writer. Raise its low-health bonus if low-health heroes should matter more, delete `CheckForLowHealthHeroes` and its timer, and have perception events only clear a dead or forgotten target.
+
+**Test:** two heroes in sight, one dropped below 25%; watch the Target key in the AI debugger switch once and stay.
+
+**Note:** Skeleton_BP overrides `MinTimeDeadBeforeReuse` to 4 (code default 5).
