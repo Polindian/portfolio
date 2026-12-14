@@ -461,4 +461,18 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 
 **Dodge point off the navmesh:** near the arena edge the dodge point can land outside the navmesh. If Move To can't reach it, branch 1 fails and the skeleton falls through to chasing. Test near walls; if it happens, project the point onto the navmesh in `CheckForAoEDanger` (`UNavigationSystemV1::ProjectPointToNavigation`) or pick a sideways escape.
 
-**End-of-match deaths:** death today = death montage, then ragdoll, then dissolve, plus two sounds. With 40–80 skeletons dying in the same frame, the costly parts are the ragdoll physics (CPU, on every client) and the burst of sounds. Keep it cheap: stagger each death by a random 0–1 s, skip the ragdoll for this mass death (montage + dissolve only), skip the dedicated server's cosmetic work, and cap the death scream with Sound Concurrency (e.g. 6 at once). Measure with `stat unit` and Unreal Insights on the weakest test machine, before and after (a possible CV result).
+**End-of-match deaths:** death is the death montage, then the dissolve, plus two sounds. There is no ragdoll: `SetRagdollEnabled(true)` is never called, only `SetRagdollEnabled(false)` on respawn, which reattaches the mesh. Decision: stagger each death by a random 0–1 s, keep the existing voice budgets (`SC_SkeletonDeath`, `SC_SkeletonScream`), and skip cosmetic work on the dedicated server. Tidy-up: delete the unused "enable" half of `SetRagdollEnabled` and rename what's left (e.g. `ResetMeshAfterDeath`), since it only resets the mesh. Measure with `stat unit` and Unreal Insights on the weakest test machine, before and after (a possible CV result).
+
+## AI: Flanking that commits
+
+**Why the first try was removed (Christopher, 14 Dec 2026):** skeletons kept swapping who flanked where. Cause: `GetFlankSlot` rebuilds the list of allies on the target every 0.3 s and uses the skeleton's position in that sorted list as its slot. Whenever any ally joins, dies or switches target, the list changes and everyone's slot number shifts, so they all move.
+
+**Design:** claim a slot once and keep it.
+1. Give each hero a small set of attack slots (matches the chaser cap, e.g. 4), each an angle around the hero in world space (0°, 90°, 180°, 270°), so they don't spin when the hero turns.
+2. When a skeleton locks onto a target, it claims the **free slot closest to its own current angle** around the hero (shortest walk, no crossing paths) and stores the slot in its own blackboard (e.g. `FlankSlot`, -1 = none).
+3. Every tick, only the **position** is recalculated (hero location + slot angle × `FlankDistance`), because the hero moves; the slot itself never changes.
+4. The slot is released only when the skeleton's target changes, the target dies, or the skeleton dies.
+5. Where to keep the claims: a small `UAttackSlotComponent` on heroes (one owner, easy to debug, no race between services) is cleaner than reading every ally's blackboard. The same component can enforce the 4-chaser cap.
+6. Branch 2 moves to `FlankPosition`, then attacks.
+
+**Test:** 6 skeletons on one hero, kill one mid-fight; the others should not move, and a newcomer should take the freed slot.
