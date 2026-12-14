@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 470" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="How the UI connects to the rest of the game. One rule runs across the whole UI: widgets listen and display, and other systems own the data. The gameplay framework's player controllers create the menus, HUD, shop and match stats for each phase, and the game instance survives level travel. The HUD listens to attribute, commit and tag events on the hero's ability system component, and the shop buys through server RPCs. The match stats screen redraws when the replicated stats array arrives, and the HUD exists only on its own player's PC. The game instance logs in, searches for sessions every 8 seconds and fetches the leaderboard, and the menus only show the results. Buttons play sounds by gameplay tag through the audio subsystem, and pages start their own ambience and video. Skeletons wear the same overhead health bar as heroes, coloured by team against the local player. The UI hears about changes through delegates and events, through Client RPCs for phase changes, and ticks only to animate the damage trail, level ring and crosshair.">
+<defs></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="10" y="14" width="1080" height="300" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="38" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">ONE RULE ACROSS THE WHOLE UI · WIDGETS LISTEN AND DISPLAY, OTHER SYSTEMS OWN THE DATA</text>
+<rect x="28" y="48" width="324" height="118" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="42" y="73" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Gameplay framework</text>
+<text x="42" y="96" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">player controllers create the menus,</text>
+<text x="42" y="114" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">HUD, shop and match stats per phase</text>
+<text x="42" y="132" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the game instance survives travel</text>
+<rect x="388" y="48" width="324" height="118" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="402" y="73" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">GAS &amp; combat</text>
+<text x="402" y="96" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the HUD listens to attribute, commit</text>
+<text x="402" y="114" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">and tag events on the hero’s ASC</text>
+<text x="402" y="132" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the shop buys through server RPCs</text>
+<rect x="748" y="48" width="324" height="118" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="762" y="73" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Networking</text>
+<text x="762" y="96" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the match stats screen redraws when</text>
+<text x="762" y="114" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the replicated array arrives</text>
+<text x="762" y="132" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the HUD exists only on its own PC</text>
+<rect x="28" y="182" width="324" height="118" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="42" y="207" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Online backend</text>
+<text x="42" y="230" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the game instance logs in, searches</text>
+<text x="42" y="248" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">every 8 s and fetches the leaderboard</text>
+<text x="42" y="266" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the menus only show the results</text>
+<rect x="388" y="182" width="324" height="118" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="402" y="207" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Audio</text>
+<text x="402" y="230" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">buttons play sounds by gameplay tag</text>
+<text x="402" y="248" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">through the audio subsystem; pages</text>
+<text x="402" y="266" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">start their own ambience and video</text>
+<rect x="748" y="182" width="324" height="118" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="762" y="207" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">AI</text>
+<text x="762" y="230" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">skeletons wear the same overhead</text>
+<text x="762" y="248" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">health bar as heroes, coloured</text>
+<text x="762" y="266" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">by team against the local player</text>
+<rect x="10" y="338" width="1080" height="120" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="362" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">HOW THE UI HEARS ABOUT CHANGES</text>
+<rect x="28" y="370" width="336" height="76" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="42" y="395" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Delegates and events</text>
+<text x="42" y="418" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">attributes, tags, sessions, leaderboard</text>
+<rect x="382" y="370" width="336" height="76" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="396" y="395" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Client RPCs</text>
+<text x="396" y="418" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">phase changes: shop, stats, banners</text>
+<rect x="736" y="370" width="336" height="76" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="750" y="395" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Ticks, only to animate</text>
+<text x="750" y="418" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">damage trail, level ring, crosshair</text>
+</svg>

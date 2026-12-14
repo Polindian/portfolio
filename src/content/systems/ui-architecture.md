@@ -1,19 +1,20 @@
 ---
 title: "UI Architecture"
-summary: "A page-and-overlay menu system with keyboard/controller focus navigation, reusable C++ widgets and a live server browser."
+summary: "Menus, a live server browser and an in-match HUD in C++ UMG: one page-and-overlay system, reusable widgets, full keyboard and controller support, and a HUD that listens to GAS instead of polling."
 order: 5
-tags: ["UMG", "C++ widgets", "Focus navigation", "Data-driven lists"]
+tags: ["UMG", "C++ widgets", "Focus navigation", "Controller support", "GAS-driven HUD"]
 glance:
-  - "TODO: e.g. One widget switcher drives every menu page"
-  - "TODO: e.g. Reusable MenuButtonWidget with live Designer preview"
-  - "TODO: e.g. Server browser builds entries from session search results"
+  - "One page-and-overlay system runs every menu, and every screen works with a mouse, a keyboard or a controller"
+  - "The server browser rebuilds every 8 seconds without losing the player's place"
+  - "The HUD reads each value once, then listens to the ability system instead of checking every frame"
 keyFiles:
-  - { path: "Widgets/MainMenuWidget.cpp", note: "Menu page system" }
+  - { path: "Widgets/MainMenuWidget.cpp", note: "Pages, overlays, server browser" }
   - { path: "Widgets/MenuButtonWidget.cpp", note: "Reusable button" }
-  - { path: "Widgets/SessionSearchBarWidget.cpp", note: "Server search" }
-  - { path: "Widgets/SessionEntryWidget.cpp", note: "Server browser entry" }
+  - { path: "Widgets/SettingsWidget.cpp", note: "Tabs, sliders, quality options" }
+  - { path: "Widgets/SessionSearchBarWidget.cpp", note: "Name bar, keyboard vs controller" }
   - { path: "Widgets/LeaderboardWidget.cpp", note: "Leaderboard overlay" }
-  - { path: "Player/MenuPlayerController.cpp", note: "Spawns the menu widget" }
+  - { path: "Widgets/AbilityGauge.cpp", note: "Ability icons and cooldowns" }
+  - { path: "Widgets/ValueGauge.cpp", note: "Health and mana bars" }
 status: draft
 ---
 
@@ -649,27 +650,89 @@ The finish timer is what decides when the ability is **ready**; the update timer
 
 ## How it connects
 
-- Online Backend — session search & leaderboard data
-- Gameplay Framework — menu player controllers
+<figure class="diagram">
+  <a href="../../diagrams/ui-connects.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-connects.svg" alt="How the UI connects to the rest of the game. One rule runs across the whole UI: widgets listen and display, and other systems own the data. The gameplay framework's player controllers create the menus, HUD, shop and match stats for each phase, and the game instance survives level travel. The HUD listens to attribute, commit and tag events on the hero's ability system component, and the shop buys through server RPCs. The match stats screen redraws when the replicated stats array arrives, and the HUD exists only on its own player's PC. The game instance logs in, searches for sessions every 8 seconds and fetches the leaderboard, and the menus only show the results. Buttons play sounds by gameplay tag through the audio subsystem, and pages start their own ambience and video. Skeletons wear the same overhead health bar as heroes, coloured by team against the local player. The UI hears about changes through delegates and events, through Client RPCs for phase changes, and ticks only to animate the damage trail, level ring and crosshair." /></a>
+  <figcaption>The UI owns almost no game data: it listens to the systems that do, and displays what they tell it.</figcaption>
+</figure>
+
+The UI's job is to show what other systems already know and pass the player's choices back to them. It owns almost no game data of its own.
+
+- **[Gameplay framework](../gameplay-framework/)** – the menu and in-match player controllers create the right widgets for each phase: menus, HUD, shop, match stats, banners and the pause menu. The game instance survives level travel, so it owns everything that must outlive a menu: login, session search, the leaderboard fetch and the black cover shown while the arena loads.
+- **[GAS & combat](../gas-and-combat/)** – the HUD listens to attribute changes, ability commits and gameplay tags on the hero's Ability System Component. The shop buys through server RPCs and waits for the server's answer.
+- **[Networking](../networking-and-replication/)** – the match stats screen redraws when the replicated stats array arrives, and the HUD exists only on its own player's PC.
+- **[Online backend](../online-backend/)** – the game instance searches for sessions every 8 seconds and fetches the leaderboard from the coordinator; the menus display the results and never talk to the network themselves.
+- **Audio** – every button and page plays its sounds by gameplay tag through the audio subsystem, so volume settings and sound choices live in one place; the main and multiplayer pages start their own ambience and background video.
+- **AI** – skeletons wear the same overhead health bar as heroes, coloured by team against the local player.
 
 ## Built to extend
 
 #### Easy to add today
 
-TODO: what this system makes easy to add, and which part of the design makes it easy.
+- **A new menu page** – add it to the widget switcher and send it through `GoToPage`: the fade, input blocking, page sound and default focus come with it.
+- **A new overlay or pop-up** – create it once, add it at layer 10, freeze the page behind and remember the opener; a yes/no or notice is one call to `OpenGeneralMenu` with a lambda for the answer.
+- **A new button** – place another `UMenuButtonWidget`, set its label, size and sounds in the Details panel, and bind its click. Highlight, sounds and controller support are already built in.
+- **A new HUD stat** – one more stats gauge and one `BindToAttribute` call; it updates itself from then on.
+- **A new aiming ability** – add the crosshair tag and the crosshair appears; the HUD doesn't change.
+- **A new screen with controller support** – explicit navigation rules, `Stop` where a target can be disabled, and focus set when the screen opens; the shop's `SetNav` helper makes grids one line per item.
 
 #### Would need work first
 
-TODO: honest limits, and what would need changing to remove them.
+- **More menu features in the main menu widget** – `UMainMenuWidget` is about 1,200 lines and runs pages, the intro, login, ambience, the multiplayer page and the on-screen keyboard. The multiplayer page should become its own class before more is added to it.
+- **A focus safety net** – several fixes in this tab are about controller players losing focus. A general backstop, putting focus back on the screen's default button when a controller key reaches the player controller unhandled, would cover cases nobody has found yet.
+- **Localisation** – most text is `FText`, but some on-screen messages are made with `FText::FromString` (like "CREATING LOBBY") and the leaderboard formats its numbers with `Printf`, so they can't be translated. Translating the game would need those moved to `LOCTEXT` or string tables and `FText::Format`.
+- **Many more leaderboard players** – the board pages 20 rows at a time, but the coordinator sends only the top 100 and there's no "your rank" row yet.
 
 ## Challenges & bugs
 
-**Symptom → cause → fix → lesson** – TODO: TODO: e.g. BindToAnimationFinished stacking callbacks, or SetActiveWidget failing silently.
+### The selected graphics option never showed a tick
+
+- **Symptom** – in settings, none of Low, Medium or High was ever ticked, even after choosing one.
+- **Cause** – the settings read the current quality with Unreal's `GetOverallScalabilityLevel`, which returns −1 whenever the individual scalability settings don't exactly match a preset. Almost no real setup matches exactly, so no option ever matched.
+- **Fix** – the game stores the chosen quality itself in `UChrisGameUserSettings` and ticks from that value ([`RefreshQualityOptions`](code:USettingsWidget::RefreshQualityOptions)); new players start on Medium with it ticked.
+- **Lesson** – show the value you saved, not one worked out backwards from engine state. One stored value is the source of truth for the ticks.
+
+### The server list reshuffled and lost the player's place every refresh
+
+- **Symptom** – lobbies changed position in the list every few seconds, the highlight vanished from under controller players, and a selected lobby lost its tint.
+- **Cause** – the list was cleared and rebuilt on every search, EOS returns results in no fixed order, and the rebuilt rows were new widgets that knew nothing about the old focus or selection.
+- **Fix** – [`UpdateLobbyList`](code:UMainMenuWidget::UpdateLobbyList) sorts results by session ID, remembers the focused lobby's ID before clearing, then reapplies the tint and refocuses the matching new row silently. The search interval also went from 3 to 8 seconds.
+- **Lesson** – if you rebuild widgets, anything attached to them has to be saved by a stable ID and put back.
+
+### Clicks on the quality options were sometimes ignored
+
+- **Symptom** – clicking Low, Medium or High occasionally did nothing.
+- **Cause** – the rows moved focus to themselves when the mouse entered them. When the mouse arrived and clicked in the same frame, the focus change swallowed the click.
+- **Fix** – the rows handle the mouse themselves: mouse down is claimed, and the choice happens on mouse up with the left button ([`NativeOnMouseButtonUp`](code:UQualityOptionWidget::NativeOnMouseButtonUp)).
+- **Lesson** – a focus change and a click in the same frame can fight; decide which one owns the input.
+
+### Controller players were stranded after menus closed
+
+- **Symptom** – after closing the pause menu, controller players had nothing highlighted in the shop or match stats screen; after voting to continue from the shop, players couldn't move in the next round.
+- **Cause** – closing a menu didn't give focus back to anything, and the vote left keyboard focus on the shop widget with UI input still active, so movement input never reached the hero.
+- **Fix** – closing the pause menu now restores focus to the shop's default item or the match stats Leave button ([`ToggleGameplayMenu`](code:AChrisPlayerController::ToggleGameplayMenu)), and the vote clears keyboard focus and restores game-only input ([`OnContinueClicked`](code:UShopWidget::OnContinueClicked)).
+- **Lesson** – every time a screen closes, decide where focus and input go next. "Nowhere" is a bug for controller players.
+
+### The arena appeared for two seconds before the loading screen
+
+- **Symptom** – after hero selection, the arena flashed on screen for about two seconds before the loading screen covered it.
+- **Cause** – the loading screen was added by the player controller, but after seamless travel the new controller's `BeginPlay` runs about two seconds after the world is ready, so nothing could cover the arena in between.
+- **Fix** – the game instance, which survives travel, adds a black cover widget on `PostLoadMapWithWorld`, the moment the new world exists ([`HandlePostLoadMap`](code:UChrisGameInstance::HandlePostLoadMap)). It sits above the loading screen and removes itself after four seconds. A follow-up limited it to arena loads, because the event fires on every map load, including menus and lobbies.
+- **Lesson** – during level travel, only the game instance is guaranteed to exist. Anything that must be on screen from the first frame belongs there.
 
 ## Optimisations
 
-TODO: before/after, with numbers where possible.
+- **Events instead of polling** – health, mana, stats, level, ability icons and the crosshair all redraw only when the ability system tells them something changed, instead of reading values 60 times a second.
+- **Fewer searches** – the session search interval went from 3 to 8 seconds: about 60% fewer searches against EOS, while a new lobby still appears within a few seconds.
+- **Leaderboard rows on demand** – 20 rows are made when the board opens and more as the player nears the bottom, instead of all 100.
+- **Shop assets preloaded** – shop item icons and data are loaded when the match starts, so the shop no longer waited seconds on its first open.
+- **Widgets created once** – settings, the leaderboard, pop-ups, the on-screen keyboard and the pause menu are created the first time and reused, and the intro video's first frame is decoded early so the main page appears without a black gap.
+- **Next to measure** – the health and mana bars still tick every frame even when idle. Unreal Insights would show whether that's worth replacing with a timer that only runs while the damage trail drains.
 
 ## What I'd do differently
 
-TODO: honest self-critique and planned refactors.
+- **Split `UMainMenuWidget`** – one class per job: the page system, the multiplayer page, login and the intro.
+- **Follow the cooldown tag** – the ability icons rebuild each cooldown from the commit event and run their own clock, which caused the negative-counter bug and still has two smaller ones. Watching the cooldown tag that GAS itself checks would remove most of that code, and one shared cooldown display could serve both abilities and potions.
+- **Use CommonUI** – its activatable widget stacks, back action and focus restoring cover much of what I wrote by hand. I'd still have learned the same lessons, but with less code to maintain.
+- **Name the magic numbers** – layers (10, 20, 150, 200, 1000) and tab indexes are written inline; named constants would stop them drifting apart.
+- **Remove repetition with small helpers** – a `TGuardValue` for the four "silent focus" flags, and a template for the five "create once" overlays.
+- **Finish the half-built pieces** – the "your row" leaderboard highlight, a final leaderboard tie-breaker, the on-screen keyboard's 12-character limit and a profanity check that doesn't block names like "Assassin".

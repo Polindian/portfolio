@@ -38,6 +38,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Value gauge ticking:** only tick while the damage trail is draining (see "Value gauges tick every frame" under UI). Measure first.
 - **Ability gauge fixes** (see "Ability gauge findings" under UI): clear the update timer in `CooldownFinished`, no upgrade glow at max level, and stop the stats gauges binding twice.
 - **Tag-driven cooldown display** shared by ability icons and potions (see "Simpler cooldown display" under UI). Would replace most of the ability gauge fixes above.
+- **UI text not translatable:** move `FText::FromString` messages and the leaderboard's `Printf` numbers to `LOCTEXT` or string tables and `FText::Format` (see "UI: Localisation" under UI).
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -391,3 +392,13 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 
 **Test:** cast against the dedicated server with network emulation on (PktLag 150), check the icon starts immediately and ends exactly when the ability becomes usable; force a server rejection (e.g. get stunned as you press) and check the icon returns to ready; check round start.
 
+
+## UI: Localisation
+
+**Found:** 14 Dec 2026, UI page wrap-up.
+
+**Today:** most UI text is `FText`, but some on-screen messages are made with `FText::FromString` (for example "CREATING LOBBY" in `UMainMenuWidget`) and the leaderboard builds its win rate and K/D text with `FString::Printf`. Text made that way can't be picked up by the localisation tools.
+
+**Fix (only if the game is ever translated):** use `LOCTEXT` / `NSLOCTEXT` or a string table for fixed messages, and `FText::Format` / `FText::AsNumber` / `FText::AsPercent` for numbers, so they also follow each language's number format.
+
+**Priority:** low. Not needed for the current release; worth knowing for interviews, because it shows why Unreal separates `FText` from `FString`.

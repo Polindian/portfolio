@@ -816,6 +816,11 @@
       "start": 361,
       "end": 386
     },
+    "UChrisGameInstance::HandlePostLoadMap": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 412,
+      "end": 438
+    },
     "UChrisGameInstance::JoinSessionCompleted": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 539,
@@ -1456,6 +1461,11 @@
       "start": 12,
       "end": 60
     },
+    "UQualityOptionWidget::NativeOnMouseButtonUp": {
+      "path": "Source/AnimationTesting/Private/Widgets/QualityOptionWidget.cpp",
+      "start": 85,
+      "end": 94
+    },
     "USessionEntryWidget::FocusEntry": {
       "path": "Source/AnimationTesting/Private/Widgets/SessionEntryWidget.cpp",
       "start": 72,
@@ -1520,6 +1530,11 @@
       "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
       "start": 621,
       "end": 638
+    },
+    "UShopWidget::OnContinueClicked": {
+      "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
+      "start": 666,
+      "end": 685
     },
     "UShopWidget::OnItemPurchaseRequested": {
       "path": "Source/AnimationTesting/Private/Widgets/ShopWidget.cpp",
