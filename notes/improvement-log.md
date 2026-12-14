@@ -39,6 +39,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Ability gauge fixes** (see "Ability gauge findings" under UI): clear the update timer in `CooldownFinished`, no upgrade glow at max level, and stop the stats gauges binding twice.
 - **Tag-driven cooldown display** shared by ability icons and potions (see "Simpler cooldown display" under UI). Would replace most of the ability gauge fixes above.
 - **UI text not translatable:** move `FText::FromString` messages and the leaderboard's `Printf` numbers to `LOCTEXT` or string tables and `FText::Format` (see "UI: Localisation" under UI).
+- **AI tree right branch never runs:** its two decorators ask for "Target is set" and "Target is not set", so it can never pass; fix or delete it (see "AI: Behaviour tree findings").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -402,3 +403,14 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **Fix (only if the game is ever translated):** use `LOCTEXT` / `NSLOCTEXT` or a string table for fixed messages, and `FText::Format` / `FText::AsNumber` / `FText::AsPercent` for numbers, so they also follow each language's number format.
 
 **Priority:** low. Not needed for the current release; worth knowing for interviews, because it shows why Unreal separates `FText` from `FString`.
+
+## AI: Behaviour tree findings
+
+**Found:** 14 Dec 2026, AI page editor check (BT_Skeleton screenshots).
+
+- **Right branch can never run.** Sequence 11 has two Blackboard Based Conditions on the same key: `Target Is Set` (aborts Both) and `Target Is Not Set` (aborts Self). Both can never be true at once, so the branch always fails and the tree falls through to Move To SpreadPosition. It was probably meant to be `bShouldMoveToTarget Is Not Set` (hold the zone and attack). But `bShouldMoveToTarget` is only false when the target is *outside* the zone, so attacking from there would swing at nothing. Decide what it should do, or delete it. Test: hold a zone with a 4+ capture-rate advantage while a hero stands just outside, and watch with the AI debugger.
+- **Flanking is half-built.** `GetFlankSlot`, `FlankDistance`, `MinFlankAngle` and the `FlankPosition` key exist, but nothing calls `GetFlankSlot`, nothing writes `FlankPosition`, and no Move To uses it. Either finish it (spread chasers around the target at different angles) or remove it.
+- **`DodgeSpeed` (600) is never used.** Skeletons dodge at their normal walk speed. Use it (e.g. raise MaxWalkSpeed while `bMustDodge` is set) or remove it.
+- **SpreadPosition goes stale while a target is set.** Inside the zone, the spread slot is only recalculated when there's no target, so a skeleton holding the zone with a target outside keeps walking to its last spread point. Probably fine, but worth knowing.
+- **bShouldMoveToTarget decorator aborts Self only.** If it flips back to true while the skeleton is walking to its spread point, the chase doesn't start until that Move To finishes. Consider "Both" if this feels slow in testing.
+- **Attack task logs a Warning on every attack.** `UBTTask_SendInputToAbilitySystem` prints `[AIAttack] Has WeaponsEquipped tag` each press; remove it or move it to Verbose.
