@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="A worked example of SpawnNewGroup with a group of 3. Before: the pool has 7 skeletons, A1 to A5 alive, X dead for 2 seconds and D dead for 5 seconds, and the claimed list is empty. Loop 1: GetNextSpawnSpot gives spot A; GetNextAvailableSkeleton checks the pool in order, rejecting the five living skeletons and X, which has only been dead 2 seconds, and returns D, dead 5 seconds and not claimed; D is added to the claimed list, moved to spot A and activated, leaving 2 to place. Loop 2: spot B; the pool is checked again; D still looks dead because its dead tag is removed a moment later, but it is in the claimed list so it is skipped; nothing else is ready, so the loop breaks. After the loop: SpawnNewSkeletons makes two brand-new skeletons, N1 and N2, adding them to the pool without looking in it, and the claimed list is thrown away when the function ends. After: the pool has 9 skeletons, A1 to A5 alive, X still dead 2 seconds and ready for a later group, D alive again, and N1 and N2.">
+<defs></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="10" y="10" width="1080" height="118" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="34" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">THE POOL BEFORE THIS GROUP · 7 SKELETONS</text>
+<rect x="28" y="46" width="112" height="62" rx="8" fill="#151922" stroke="#6cc070" stroke-opacity="1"/>
+<text x="84" y="72" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">A1</text>
+<text x="84" y="92" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">alive</text>
+<rect x="154" y="46" width="112" height="62" rx="8" fill="#151922" stroke="#6cc070" stroke-opacity="1"/>
+<text x="210" y="72" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">A2</text>
+<text x="210" y="92" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">alive</text>
+<rect x="280" y="46" width="112" height="62" rx="8" fill="#151922" stroke="#6cc070" stroke-opacity="1"/>
+<text x="336" y="72" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">A3</text>
+<text x="336" y="92" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">alive</text>
+<rect x="406" y="46" width="112" height="62" rx="8" fill="#151922" stroke="#6cc070" stroke-opacity="1"/>
+<text x="462" y="72" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">A4</text>
+<text x="462" y="92" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">alive</text>
+<rect x="532" y="46" width="112" height="62" rx="8" fill="#151922" stroke="#6cc070" stroke-opacity="1"/>
+<text x="588" y="72" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">A5</text>
+<text x="588" y="92" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">alive</text>
+<rect x="658" y="46" width="112" height="62" rx="8" fill="#151922" stroke="#e5636b" stroke-opacity="1"/>
+<text x="714" y="72" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">X</text>
+<text x="714" y="92" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">dead 2 s</text>
+<rect x="784" y="46" width="112" height="62" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="840" y="72" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">D</text>
+<text x="840" y="92" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">dead 5 s</text>
+<text x="1072" y="34" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">group of 3 · ClaimedThisPass = { }</text>
+<rect x="10" y="142" width="1080" height="380" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="166" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">SPAWNNEWGROUP, LOOP BY LOOP</text>
+<rect x="28" y="176" width="1044" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="44" y="202" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Loop 1</text>
+<text x="44" y="222" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">i = 3</text>
+<text x="170" y="200" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetNextSpawnSpot → spot A</text>
+<text x="170" y="221" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetNextAvailableSkeleton(ClaimedThisPass) checks the pool in order:</text>
+<text x="170" y="242" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">A1–A5 alive → no · X dead only 2 s → no · D dead 5 s and not claimed → YES</text>
+<text x="170" y="263" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">ClaimedThisPass.Add(D) → { D } · D->SetActorTransform(A) · D->Activate() · i = 2</text>
+<rect x="28" y="290" width="1044" height="104" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="44" y="316" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Loop 2</text>
+<text x="44" y="336" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">i = 2</text>
+<text x="170" y="314" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetNextSpawnSpot → spot B</text>
+<text x="170" y="335" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetNextAvailableSkeleton(ClaimedThisPass) checks the pool again:</text>
+<text x="170" y="356" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">A1–A5 no · X no · D still looks dead (its dead tag goes a moment later), but D is in { D } → skip</text>
+<text x="170" y="377" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">nothing left → nullptr → break</text>
+<rect x="28" y="404" width="1044" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="44" y="430" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">After the loop</text>
+<text x="44" y="450" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">i = 2</text>
+<text x="170" y="428" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SpawnNewSkeletons(2)</text>
+<text x="170" y="449" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">makes 2 brand-new skeletons, N1 and N2, at the next free spots</text>
+<text x="170" y="470" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">it never looks in the pool; it only adds the new ones to it</text>
+<text x="170" y="491" font-size="11.5" fill="#d9822b" font-weight="400" text-anchor="start">the claimed list is thrown away when SpawnNewGroup ends</text>
+<rect x="10" y="536" width="1080" height="112" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="560" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">THE POOL AFTER · 9 SKELETONS</text>
+<rect x="28" y="572" width="112" height="62" rx="8" fill="#151922" stroke="#6cc070" stroke-opacity="1"/>
+<text x="84" y="598" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">A1–A5</text>
+<text x="84" y="618" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">alive ×5</text>
+<rect x="154" y="572" width="112" height="62" rx="8" fill="#151922" stroke="#e5636b" stroke-opacity="1"/>
+<text x="210" y="598" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">X</text>
+<text x="210" y="618" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">dead 2 s</text>
+<rect x="280" y="572" width="112" height="62" rx="8" fill="#151922" stroke="#6cc070" stroke-opacity="1"/>
+<text x="336" y="598" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">D</text>
+<text x="336" y="618" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">alive again</text>
+<rect x="406" y="572" width="112" height="62" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="462" y="598" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">N1</text>
+<text x="462" y="618" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">new</text>
+<rect x="532" y="572" width="112" height="62" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="588" y="598" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="middle">N2</text>
+<text x="588" y="618" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">new</text>
+<text x="1072" y="608" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">X becomes ready next group (dead 4 s+)</text>
+</svg>

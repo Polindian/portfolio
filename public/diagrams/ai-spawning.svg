@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 884" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="How skeletons are spawned and reused, in ten numbered steps. Start: 1, at round start the game mode's StartAllAISpawning goes through every barrack with an actor iterator, works out players per team as at least one and half the players, and in practice runs only enemy barracks with a fixed group size; 2, StartSpawning sets the group size to players per team times skeletons per player, spawns the first group straight away and starts a repeating 6 second timer. Each group, in SpawnNewGroup, reusing ready bodies first: 3, a claimed list, a TSet that starts empty on every call, records bodies handed out in this call so they are skipped; 4, GetNextSpawnSpot goes round the 15 spots in turn, skipping any where IsSpawnSpotOccupied finds a skeleton within 120 units measured flat; 5, GetNextAvailableSkeleton returns a body that IsReadyForReuse says has been dead 4 seconds or more and that isn't in the claimed list, or none, which ends the loop; 6, the body is claimed, moved to the spot and activated, and the loop repeats until the group is full. If there weren't enough ready bodies: 7, SpawnNewSkeletons snaps the spot to the ground, spawns a skeleton deferred, sets its team before finishing the spawn so BeginPlay and possession see it, and adds it to the pool; 8, Activate resets walking, collision, the mesh and the materials, removes the dead tag so the brain restarts, and puts the saved spawn spot back last. Round end: 9, StopAllAISpawning stops every barrack's timer and the brains are paused; 10, while the screen is black DestroyAllAI destroys every skeleton and empties the pool, so the next round starts clean. Why pool: five per group every 6 seconds for five minutes is about 250 skeletons per barrack, but with the pool only the living and recently dead exist at once; bodies are reused only 4 seconds after death so the death animation and dissolve have finished, and the claimed list stops one body being handed out twice.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker><marker id="hd9822b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9822b"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Game mode</text>
+<rect x="262" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="284" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Barrack</text>
+<rect x="502" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="524" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Skeleton, controller</text>
+<rect x="10" y="38" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">START · EVERY BARRACK GETS ITS GROUP SIZE AND A 6 S TIMER</text>
+<rect x="28" y="72" width="512" height="104" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Round starts</text>
+<text x="42" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AChrisGameMode::StartAllAISpawning · TActorIterator&lt;ASkeletonBarrack></text>
+<text x="42" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">players per team = max(1, players ÷ 2)</text>
+<text x="42" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">practice: enemy barracks only, fixed group size</text>
+<rect x="560" y="72" width="512" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Start the barrack</text>
+<text x="574" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">StartSpawning → SpawnNewGroup now → SetTimer(6 s, loop)</text>
+<text x="574" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">group = players per team × skeletons per player</text>
+<text x="574" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the first group arrives at 0 s, not 6 s</text>
+<path d="M542 124 L556 124" fill="none" stroke="#d9822b" stroke-width="2" marker-end="url(#hd9822b)"/>
+<rect x="10" y="212" width="1080" height="188" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="236" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">EACH GROUP · SPAWNNEWGROUP: REUSE READY BODIES FIRST, THEN MAKE THE REST</text>
+<rect x="28" y="246" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="266" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="62" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Empty claimed list</text>
+<text x="42" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">TSet ClaimedThisPass</text>
+<text x="42" y="312" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">new and empty every call:</text>
+<text x="42" y="330" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">bodies handed out in THIS</text>
+<text x="42" y="348" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">call, so they are skipped</text>
+<rect x="294" y="246" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="266" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="328" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Pick a spot</text>
+<text x="308" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetNextSpawnSpot</text>
+<text x="308" y="312" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">round-robin over 15 spots,</text>
+<text x="308" y="330" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">skip IsSpawnSpotOccupied</text>
+<text x="308" y="348" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">(2D distance &lt; 120)</text>
+<rect x="560" y="246" width="246" height="142" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="266" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="594" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Find a ready body</text>
+<text x="574" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetNextAvailableSkeleton</text>
+<text x="574" y="312" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">IsReadyForReuse: dead 4 s+</text>
+<text x="574" y="330" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">and not in the claimed list</text>
+<text x="574" y="348" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">none → break</text>
+<rect x="826" y="246" width="246" height="142" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="842" cy="266" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="842" y="270" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="860" y="271" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Reuse it</text>
+<text x="840" y="294" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">claim · SetActorTransform</text>
+<text x="840" y="312" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Activate</text>
+<text x="840" y="330" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">i − 1, loop to step 4</text>
+<text x="840" y="348" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">until the group is full</text>
+<path d="M276 317 L290 317" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 317 L556 317" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 317 L822 317" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="424" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="448" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">THE TWO WAYS A GROUP IS FILLED · MAKE NEW (STEP 7) OR WAKE A REUSED BODY (STEP 6)</text>
+<rect x="28" y="458" width="512" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="478" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="482" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="62" y="483" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Make a new skeleton</text>
+<text x="42" y="506" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SnapToGround → SpawnActorDeferred&lt;ASkeletonAI></text>
+<text x="42" y="524" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SetGenericTeamId → FinishSpawning → pool.Add</text>
+<text x="42" y="542" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">team set before BeginPlay and possession</text>
+<rect x="560" y="458" width="512" height="104" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="478" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="482" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="594" y="483" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Wake a reused body</text>
+<text x="574" y="506" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Activate: walking, collision, mesh, RestoreOriginalMaterials</text>
+<text x="574" y="524" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">RespawnImmediately → dead tag gone → brain restarts</text>
+<text x="574" y="542" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">spawn spot saved first, put back last</text>
+<rect x="10" y="598" width="1080" height="150" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="622" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">ROUND END</text>
+<rect x="28" y="632" width="512" height="104" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="44" cy="652" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="44" y="656" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">9</text>
+<text x="62" y="657" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Stop the timers</text>
+<text x="42" y="680" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">StopAllAISpawning → StopSpawning</text>
+<text x="42" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">no new groups; StopAIBehavior pauses every brain</text>
+<text x="42" y="716" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">(see The brain)</text>
+<rect x="560" y="632" width="512" height="104" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="652" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="656" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">10</text>
+<text x="594" y="657" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Clear the pool</text>
+<text x="574" y="680" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">DestroyAllAI → DestroyAllSkeletons</text>
+<text x="574" y="698" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">while the screen is black before the shop</text>
+<text x="574" y="716" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">pool emptied: next round starts clean</text>
+<path d="M542 684 L556 684" fill="none" stroke="#d9822b" stroke-width="2" marker-end="url(#hd9822b)"/>
+<rect x="10" y="772" width="1080" height="100" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="796" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">WHY POOL</text>
+<text x="28" y="820" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Five per group every 6 s for five minutes is about 250 skeletons per barrack. With the pool, only the living and the recently dead exist at once.</text>
+<text x="28" y="846" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">A body is only reused 4 s after death, so its death animation and dissolve have always finished; the claimed list stops one body being handed out twice.</text>
+</svg>

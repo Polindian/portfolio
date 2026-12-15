@@ -1,18 +1,20 @@
 ---
 title: "AI"
-summary: "Behaviour-tree enemies that pick goals, take tactical positions and fight using the same ability system as players."
+summary: "Behaviour-tree skeletons that defend and capture flags, dodge heavy attacks and fight with the same ability system as players, reused from a pool."
 order: 6
-tags: ["Behaviour Trees", "BT Services", "BT Tasks", "GAS"]
+tags: ["Behaviour Trees", "BT Services", "AI Perception", "GAS", "Object pooling"]
 glance:
-  - "TODO: e.g. AI uses the same abilities as players by sending input to the ASC"
-  - "TODO: e.g. Services update goals and combat mode each tick interval"
-  - "TODO: e.g. Barracks spawn and manage skeleton waves"
+  - "Skeletons fight with the same abilities, damage and death as players, by pressing the same inputs"
+  - "Three services pick a flag, a target and a spot, with sticky decisions so skeletons don't flicker"
+  - "Barracks reuse dead skeletons from a pool instead of spawning hundreds per round"
 keyFiles:
-  - { path: "AI/ChrisAIController.cpp", note: "AI controller" }
-  - { path: "AI/BTService_UpdateGoal.cpp", note: "Goal selection" }
-  - { path: "AI/BTService_TacticalPosition.cpp", note: "Positioning" }
-  - { path: "AI/BTTask_SendInputToAbilitySystem.cpp", note: "AI \u2192 abilities" }
-  - { path: "AI/SkeletonBarrack.cpp", note: "Spawner" }
+  - { path: "AI/ChrisAIController.cpp", note: "Sight, team, pausing the brain" }
+  - { path: "AI/BTService_UpdateGoal.cpp", note: "Which flag" }
+  - { path: "AI/BTService_CheckCombatMode.cpp", note: "Dodge, hold the zone, targets" }
+  - { path: "AI/BTService_TacticalPosition.cpp", note: "Where to stand" }
+  - { path: "AI/BTTask_SendInputToAbilitySystem.cpp", note: "Attack by pressing an input" }
+  - { path: "AI/SkeletonBarrack.cpp", note: "Spawning and the pool" }
+  - { path: "AI/SkeletonAI.cpp", note: "Waking, dying, speed cap" }
 status: draft
 ---
 
@@ -21,7 +23,7 @@ status: draft
 ### The brain: controller, sight & behaviour tree
 
 <figure class="diagram">
-  <a href="../../diagrams/ai-brain.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-brain.svg" alt="How a skeleton's brain works, in fourteen numbered steps. Setting up: 1, in OnPossess the AI controller copies the skeleton's team, because the eyes ask the controller who is an enemy; 2, ClearAndDisableAllSenses then EnableAllSenses wipes old memories and clears the Target; 3, RegisterGameplayTagEvent asks to be told when the dead, stun and fallback tags are added or removed; 4, BeginPlay calls RunBehaviorTree, which gives the skeleton its own copy of the BB_Skeleton blackboard and starts the tree. Seeing and forgetting, with sight 1000, lose sight 2000, a 5 second memory and 350 degree vision: 5, TargetPerceptionUpdated sets the first enemy seen as the target if there is none; 6, out of sight the sighting ages to 5 seconds, then TargetForgotten picks the first other enemy seen, or none; 7, ForgetActorIfDead sets a dead target's sighting age to the maximum so it is forgotten at once; 8, the CheckCombatMode service re-scores targets and only switches if one is 150 better, and CheckForLowHealthHeroes runs every half second. The tree, where the selector tries each branch left to right and then starts again: 9, dodge, gated by bMustDodge with aborts Both, moves to the dodge location with a 300 radius so the skeleton stops and waits at the edge of the danger; 10, chase and attack, gated by Target with aborts Both and bShouldMoveToTarget with aborts Self, moves to the target with a 100 radius then sends input to the ability system; 11, go to the zone has no gate and moves to the spread position worked out from the goal flag; 12, the attack task, the last step of branch 10, releases then presses the Basic Attack input, returns Succeeded so the tree restarts, and the next press moves the combo on. Pausing the brain: 13, when the dead, stun or fallback tag is added the brain stops, and when removed it starts again unless the body is dead or the round has ended; 14, at round end StopAIBehavior stops the brain, clears the half-second timer, cancels all abilities, stops movement and turns the senses off." /></a>
+  <a href="../../diagrams/ai-brain.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-brain.svg" alt="How a skeleton's brain works, in fourteen numbered steps. Setting up: 1, in OnPossess the AI controller copies the skeleton's team, because the eyes ask the controller who is an enemy; 2, ClearAndDisableAllSenses then EnableAllSenses wipes old memories and clears the Target; 3, RegisterGameplayTagEvent asks to be told when the dead, stun and fallback tags are added or removed; 4, BeginPlay calls RunBehaviorTree, which gives the skeleton its own copy of the BB_Skeleton blackboard and starts the tree. Seeing and forgetting, with sight 1000, lose sight 2000, a 5 second memory and 350 degree vision: 5, TargetPerceptionUpdated sets the first enemy seen as the target if there is none; 6, out of sight the sighting ages to 5 seconds, then TargetForgotten picks the first other enemy seen, or none; 7, ForgetActorIfDead sets a dead target's sighting age to the maximum so it is forgotten at once; 8, the CheckCombatMode service re-scores targets and only switches if one is 150 better, and CheckForLowHealthHeroes runs every half second. The tree, where the selector tries each branch left to right and then starts again: 9, dodge, gated by bMustDodge with aborts Both, moves to the dodge location with a 300 radius so the skeleton stops and waits at the edge of the danger; 10, chase and attack, gated by Target with aborts Both and bShouldMoveToTarget with aborts Self, moves to the target with a 100 radius then sends input to the ability system; 11, go to the zone has no gate and moves to the spread position worked out from the goal flag; 12, the attack task, the last step of branch 10, releases then presses the Basic Attack input, returns Succeeded so the tree restarts; presses while the combo is still playing do nothing. Pausing the brain: 13, when the dead, stun or fallback tag is added the brain stops, and when removed it starts again unless the body is dead or the round has ended; 14, at round end StopAIBehavior stops the brain, clears the half-second timer, cancels all abilities, stops movement and turns the senses off." /></a>
   <figcaption>The controller gives the skeleton eyes and a team, the behaviour tree decides what to do from the notes on its blackboard, and the brain is paused whenever the body can't act.</figcaption>
 </figure>
 
@@ -381,45 +383,183 @@ The lambda copies a **weak** pointer, not the raw `NewPawn` pointer. Half a seco
 - **Reactions as passives on events** – death and knock-backs can only be started by the server, never by a button.
 - **Server-only damage, client-side sounds** – the result is authoritative, and the sound costs the network nothing.
 
-### Spawning
+### Spawning & pooling
 
-<div class="placeholder">GIF / screenshot: Spawning</div>
+<figure class="diagram">
+  <a href="../../diagrams/ai-spawning.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-spawning.svg" alt="How skeletons are spawned and reused, in ten numbered steps. Start: 1, at round start the game mode's StartAllAISpawning goes through every barrack with an actor iterator, works out players per team as at least one and half the players, and in practice runs only enemy barracks with a fixed group size; 2, StartSpawning sets the group size to players per team times skeletons per player, spawns the first group straight away and starts a repeating 6 second timer. Each group, in SpawnNewGroup, reusing ready bodies first: 3, a claimed list, a TSet that starts empty on every call, records bodies handed out in this call so they are skipped; 4, GetNextSpawnSpot goes round the 15 spots in turn, skipping any where IsSpawnSpotOccupied finds a skeleton within 120 units measured flat; 5, GetNextAvailableSkeleton returns a body that IsReadyForReuse says has been dead 4 seconds or more and that isn't in the claimed list, or none, which ends the loop; 6, the body is claimed, moved to the spot and activated, and the loop repeats until the group is full. If there weren't enough ready bodies: 7, SpawnNewSkeletons snaps the spot to the ground, spawns a skeleton deferred, sets its team before finishing the spawn so BeginPlay and possession see it, and adds it to the pool; 8, Activate resets walking, collision, the mesh and the materials, removes the dead tag so the brain restarts, and puts the saved spawn spot back last. Round end: 9, StopAllAISpawning stops every barrack's timer and the brains are paused; 10, while the screen is black DestroyAllAI destroys every skeleton and empties the pool, so the next round starts clean. Why pool: five per group every 6 seconds for five minutes is about 250 skeletons per barrack, but with the pool only the living and recently dead exist at once; bodies are reused only 4 seconds after death so the death animation and dissolve have finished, and the claimed list stops one body being handed out twice." /></a>
+  <figcaption>Each barrack sends a group every 6 seconds, waking dead skeletons from its pool first and only spawning new ones for the rest.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: SkeletonBarrack and SkeletonAI.
+Each team has a barrack that sends out a group of skeletons when the round starts and again every 6 seconds, one skeleton per player on the team (in practice, a fixed group against the player). New skeletons appear at the barrack's 15 spawn spots, never on top of someone already standing there. When a skeleton dies, its body isn't thrown away: after its death animation and dissolve, the barrack can wake it up again for a later group. At the end of the round every skeleton is cleared while the screen is black, so each round starts fresh.
+
+#### The short version
+
+A barrack keeps a **pool**: a box of every skeleton it has made. For each group it first looks in the box for bodies that have been dead long enough, moves them to a spawn spot and wakes them up. Only if there aren't enough does it build new ones. A short list remembers which bodies it has already handed out in this group, so the same body isn't picked twice.
+
+#### Step by step
+
+The numbers match the diagram.
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Round starts | [`StartAllAISpawning`](code:AChrisGameMode::StartAllAISpawning): `TActorIterator<ASkeletonBarrack>`, players per team, practice rules | Game mode |
+| 2 | Start the barrack | [`StartSpawning`](code:ASkeletonBarrack::StartSpawning) or [`StartSpawningFixedGroup`](code:ASkeletonBarrack::StartSpawningFixedGroup) → [`SpawnNewGroup`](code:ASkeletonBarrack::SpawnNewGroup) → `SetTimer(6 s, looping)` | Barrack |
+| 3 | Empty claimed list | `TSet<ASkeletonAI*> ClaimedThisPass` | Barrack |
+| 4 | Pick a spot | [`GetNextSpawnSpot`](code:ASkeletonBarrack::GetNextSpawnSpot) → [`IsSpawnSpotOccupied`](code:ASkeletonBarrack::IsSpawnSpotOccupied) | Barrack |
+| 5 | Find a ready body | [`GetNextAvailableSkeleton`](code:ASkeletonBarrack::GetNextAvailableSkeleton) → [`IsReadyForReuse`](code:ASkeletonAI::IsReadyForReuse) | Barrack → skeleton |
+| 6 | Reuse it | `ClaimedThisPass.Add` → `SetActorTransform` → [`Activate`](code:ASkeletonAI::Activate) | Barrack → skeleton |
+| 7 | Make a new skeleton | [`SpawnNewSkeletons`](code:ASkeletonBarrack::SpawnNewSkeletons) → [`SnapToGround`](code:ASkeletonBarrack::SnapToGround) → `SpawnActorDeferred` → `SetGenericTeamId` → `FinishSpawning` → `SkeletonPool.Add` | Barrack |
+| 8 | Wake a reused body | `Activate` → `RespawnImmediately` → [`Respawn`](code:AChrisCharacter::Respawn) → [`OnRespawn`](code:ASkeletonAI::OnRespawn); controller [`PawnDeadTagUpdated`](code:AChrisAIController::PawnDeadTagUpdated) restarts the brain | Skeleton, controller |
+| 9 | Stop the timers | [`StopAllAISpawning`](code:AChrisGameMode::StopAllAISpawning) → [`StopSpawning`](code:ASkeletonBarrack::StopSpawning) | Game mode → barrack |
+| 10 | Clear the pool | [`DestroyAllAI`](code:AChrisGameMode::DestroyAllAI) → [`DestroyAllSkeletons`](code:ASkeletonBarrack::DestroyAllSkeletons) | Game mode → barrack |
 
 #### How it works
 
-TODO
+**Starting every barrack** – at round start the game mode goes through every barrack in the level with `TActorIterator<ASkeletonBarrack>`. It finds the list for you: `It` on its own means "is there still a barrack here?", `++It` moves to the next one, and `*It` gives you the barrack itself. Players per team is `Max(1, players ÷ 2)`, so a 3v3 sends 3 skeletons per group and a 1v1 sends 1. In practice the player has no allied skeletons, so only the enemy's barrack runs, with a fixed group size: the normal maths would give one per group for a single player.
+
+**The first group straight away** – `StartSpawning` calls `SpawnNewGroup` once **before** starting the timer. A looping timer waits a full interval before its first call, so without that line the first skeletons would arrive 6 seconds into the round.
+
+**Why a pool** – five skeletons per group, every 6 seconds, for a five-minute round is about 250 skeletons per barrack. Spawning and destroying that many actors costs time and memory, and most of them would be dead at any moment. With the pool, only the skeletons alive right now, plus the recently dead waiting to be reused, exist at once.
+
+**Filling a group, loop by loop** – `SpawnNewGroup` works through the group one skeleton at a time. Here's a group of 3 with 7 skeletons already in the pool:
+
+<figure class="diagram">
+  <a href="../../diagrams/ai-pool.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-pool.svg" alt="A worked example of SpawnNewGroup with a group of 3. Before: the pool has 7 skeletons, A1 to A5 alive, X dead for 2 seconds and D dead for 5 seconds, and the claimed list is empty. Loop 1: GetNextSpawnSpot gives spot A; GetNextAvailableSkeleton checks the pool in order, rejecting the five living skeletons and X, which has only been dead 2 seconds, and returns D, dead 5 seconds and not claimed; D is added to the claimed list, moved to spot A and activated, leaving 2 to place. Loop 2: spot B; the pool is checked again; D still looks dead because its dead tag is removed a moment later, but it is in the claimed list so it is skipped; nothing else is ready, so the loop breaks. After the loop: SpawnNewSkeletons makes two brand-new skeletons, N1 and N2, adding them to the pool without looking in it, and the claimed list is thrown away when the function ends. After: the pool has 9 skeletons, A1 to A5 alive, X still dead 2 seconds and ready for a later group, D alive again, and N1 and N2." /></a>
+  <figcaption>One ready body (D) is reused; X has only been dead 2 seconds, so two new skeletons are made for the rest of the group.</figcaption>
+</figure>
+
+- **`i`** counts how many skeletons this group still needs. It starts at the group size and goes down by one for each body reused.
+- **`ClaimedThisPass`** is a `TSet`, a list that can't hold the same thing twice. It's created **empty** at the start of every call and thrown away at the end. It isn't where ready bodies come from: `GetNextAvailableSkeleton` searches the **whole pool**, and the set only says "skip these, I've already handed them out in this group". A body is added to it **after** it's picked.
+- **Why it's needed** – `Activate` removes the dead tag, but not instantly. For a moment after waking, D still looks dead, so it would still pass `IsReadyForReuse`. Without the claimed list, loop 2 would hand out D again and teleport it to spot B, and loop 3 to spot C: one skeleton, moved three times, and a group of 1 instead of 3. That bug was real; the list fixed it.
+- **When the pool runs out** – `GetNextAvailableSkeleton` returns `nullptr`, `break` leaves the loop early, and `SpawnNewSkeletons(i)` builds however many are still missing. It never looks in the pool; it only adds the new skeletons to it.
+
+**Which bodies are ready** – `IsReadyForReuse` needs two things: the skeleton is **dead**, and it has been dead for **at least 4 seconds** (`now − DeathTime >= MinTimeDeadBeforeReuse`). The wait matters. While a body dissolves, its normal materials are swapped for see-through dissolve materials. Reusing a body mid-dissolve once made the code save the **dissolve** materials as the "originals", so restoring them later restored invisibility: skeletons came back permanently invisible. Now a body is only reused once its death animation and dissolve have finished, and `Activate` restores the original materials as a safety net. The excluded set is passed as `const TSet<...>&`: the `&` avoids copying it, and `const` promises the function only reads it.
+
+**Spawn spots, round-robin** – the barrack has 15 spawn spots and remembers which one it used last (`NextSpawnSpotIndex`). Each call moves on one, wrapping from 14 back to 0, like dealing cards round a table:
+
+- **`++NextSpawnSpotIndex`** moves on one spot; **`if (>= Num()) = 0`** wraps back to the start.
+- **`IsSpawnSpotOccupied`** checks every living skeleton from this barrack. If one is closer than **120** units to the spot, the spot is skipped and the loop tries the next.
+- **`SpotsChecked`** counts the tries. After one full lap with every spot taken, it moves on one more and returns that spot anyway, rather than spawning nothing.
+- **Measured flat** – a skeleton's position is the middle of its capsule, about 90 units above the floor, while spawn spots sit near the ground. `Dist2D` ignores height and measures only across the floor, so a skeleton standing right on a spot counts as being on it.
+- **Why 120** – it used to be 10, smaller than a skeleton's capsule, so a spot counted as free with a skeleton half standing on it, and new skeletons spawned inside each other.
+
+**Building a new skeleton** – three details matter:
+
+- **Snapped to the floor** – `SnapToGround` fires a line trace (an invisible laser) straight down from the spot, up to 1000 units, to find the floor, then places the skeleton at floor height **+90**. A character's position is the middle of its capsule, so +90 puts the capsule's bottom exactly on the floor and the skeleton starts on the navmesh, not floating or half underground.
+- **Team before it starts** – a normal `SpawnActor` runs the new skeleton's `BeginPlay` **inside** the spawn call, before the next line can set its team. Two things need the team at that moment: `BeginPlay` picks the skin, materials and light colour from it, and the AI controller takes over the body during spawning and copies the team for its eyes (see The brain). `SpawnActorDeferred` creates the skeleton but pauses before all that; the barrack sets the team, then `FinishSpawning` lets it start.
+- **`AdjustIfPossibleButAlwaysSpawn`** – if something is standing exactly there, Unreal nudges the skeleton to a nearby free spot, and spawns it anyway if it can't find one.
+
+**Waking a body** – `Activate` puts back everything death changed: walking movement, the speed cap, collision (the capsule blocks and can be hit, the mesh can be hit but doesn't push), the mesh attached to the capsule, and the original materials. Then `RespawnImmediately` removes the dead tag, which sets off the respawn code every character shares, `ASkeletonAI::OnRespawn`, and the controller restarting the brain.
+
+**Why the spot is saved first and put back last** – the respawn code was written for heroes: it re-attaches the mesh to the capsule at its normal offset (left over from when deaths used a physics ragdoll and the mesh fell away from the capsule), and sends a hero back to its team's start spot. A skeleton's "home" is wherever the barrack just chose. Removing the dead tag runs that respawn code **immediately** on the server, and its resets could leave the skeleton where its body fell. So `Activate` saves the barrack's spot first and sets it again as its very last line.
+
+**Two ways back, one on purpose** – every character, heroes included, starts a timer when its death animation ends and respawns by itself after `RespawnDelay` seconds; for a hero, that's the death-screen countdown. Skeletons don't want it: they would stand back up without the barrack knowing, at spots the occupied check never looked at, beyond the group sizes, sometimes revived twice. So the skeleton's `RespawnDelay` is set so high (about 9999 s) that the barrack always reuses the body first, and `Activate` cancels the timer. A pending timer costs almost nothing: the timer manager only checks the soonest one each frame. As a backstop, `OnRespawn` moves any skeleton revived some other way back to its last spawn spot (`LastSpawnTransform`).
+
+**Clearing the pool every round** – at round end the game mode stops every barrack's timer, the brains are paused (see The brain), and while the screen is black before the shop, every skeleton is destroyed and the pool emptied. So a pooled skeleton lives for one round at most. Keeping the pool between rounds would save rebuilding it, but destroying everything means each round starts with no leftover targets, goals, timers or half-dissolved materials, several of my past bugs were exactly that kind of leftover, and the cost is hidden behind the black screen. Each round's first groups are all new spawns, which is worth measuring for a hitch.
+
+**Health on the next frame** – after building a new skeleton, the barrack waits one frame and sets its health and mana to their maximums, once all its setup has run. `GetGameplayAttributeValue(Attribute, bFound)` returns the value **and** sets `bFound` to say whether the character even has that attribute, so "0" and "doesn't exist" can be told apart. This overlaps with the full-stats effect in the skeleton's data asset, and may be covering for those effects running in the wrong order; it's on my list to check, and to capture a weak pointer instead of a raw one.
+
+**Links to other sections**
+
+- **The brain** (above) – fresh eyes for a reused body, and the brain restarting when the dead tag goes.
+- **AI using GAS** (above) – `DeathTime`, death sounds, and full stats on respawn.
+- **[Gameplay framework](../gameplay-framework/)** – the round loop that starts, stops and clears the barracks.
+- **[GAS & combat](../gas-and-combat/)** – death, the dissolve and respawning for every character.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Pool the bodies** – hundreds of spawns per round become a few dozen actors, and reusing a body is cheaper than building one.
+- **Wait 4 seconds before reuse** – the death always plays out in full, and a body is never recycled mid-dissolve.
+- **The barrack is the only way back** – group sizes, spawn spots and timing are all decided in one place.
+- **Team before spawning finishes** – everything that reads the team at start-up gets the right one.
+- **Clear everything between rounds** – correctness over a small saving that nobody would see.
 
 ## How it connects
 
-- GAS & Combat
-- Gameplay Framework
+<figure class="diagram">
+  <a href="../../diagrams/ai-connects.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-connects.svg" alt="How the AI connects to the rest of the game. Skeletons are characters like heroes; only the brain is different. GAS and combat: the same ability system, combo, damage effects, armour, hit reactions, death and rewards, and the dodge reads heroes' heavy-attack tags. Gameplay framework: the game mode starts and stops the barracks and calls StopAIBehavior at round end, and flags and capture rates drive the goals. Networking: the brain only exists on the server, clients see replicated movement and tags, and death sounds play from the replicated tag. UI: the same overhead health bar as heroes, coloured by team against the local player. Audio: death, scream and idle screams per skeleton with distance checks and voice limits. Teams: the barrack sets the team before spawning, and the skin, light, sight and hit filtering all read it. The AI hears about changes through blackboard notes that services write and the tree's gates watch, gameplay tag events for dead, stun and fallback that pause the brain, and perception events for seen, lost and forgotten enemies." /></a>
+  <figcaption>Skeletons are built from the same parts as heroes. Only the brain, the controller and its tree, is AI-specific.</figcaption>
+</figure>
+
+Skeletons aren't a separate system bolted on: they are characters like the heroes, with a brain instead of a player.
+
+- **[GAS & combat](../gas-and-combat/)** – the same ability system, combo, damage effects, armour, hit reactions, death and rewards. The dodge check reads heroes' heavy-attack tags and radius attributes.
+- **[Gameplay framework](../gameplay-framework/)** – the game mode starts the barracks at round start, stops them and pauses every brain at round end, and clears the pool while the screen is black. Flag progress and capture rates drive Update Goal and the hold-the-zone rule.
+- **[Networking](../networking-and-replication/)** – the brain exists only on the server. Clients see replicated movement, animations and tags, and play death sounds from the replicated dead tag.
+- **[UI](../ui-architecture/)** – skeletons wear the same overhead health bar as heroes, coloured by team against the local player.
+- **[Audio](../audio/)** – death, death scream and idle screams per skeleton, with distance checks and voice limits.
+- **Teams** – the barrack sets the team before spawning finishes; the skin, light, sight and hit filtering all read it.
 
 ## Built to extend
 
 #### Easy to add today
 
-TODO: what this system makes easy to add, and which part of the design makes it easy.
+- **A new melee enemy** – a new character Blueprint and data asset: its stats in an initial effect, its attack on the Basic Attack input. The same tree works, because the attack task only presses an input.
+- **A new decision** – another service on the Selector writing a new blackboard key, and a gate on the branch that should react to it.
+- **Tuning** – sight, intervals, thresholds, scores, dodge distances, group sizes and spawn timing are all editable in the editor without touching code.
+- **More spawn points or barracks** – place `PlayerStart`s and add them to a barrack's list; the round-robin and the occupied check handle the rest.
 
 #### Would need work first
 
-TODO: honest limits, and what would need changing to remove them.
+- **Ranged enemies** – an archer needs its own shoot ability, its own tree (keep distance, line of sight), its own controller Blueprint, and a barrack that can spawn and pool more than one class.
+- **Other map layouts** – flags are found by zone ID 1–3, with fixed bases and one middle flag. A map with a different number of flags needs Update Goal changed.
+- **Much bigger numbers** – Update Goal and Tactical Position loop through every teammate on every tick, so the cost grows with the square of the skeleton count. Fine at today's numbers; a shared "who's going where" record would be needed for hundreds.
+- **Surrounding a hero** – flanking is half-built and was switched off (see below).
 
 ## Challenges & bugs
 
-**Symptom → cause → fix → lesson** – TODO: TODO
+### Skeletons got faster with every life
+
+- **Symptom** – some skeletons were running at over 1000, much faster than any hero.
+- **Cause** – the full-stats effect **added** 700 to `MoveSpeed` on every respawn instead of **setting** it, so a reused body gained 700 each life.
+- **Fix** – changed the modifier from Add to Override, and moved the walk-speed clamp behind one virtual function, `ClampMoveSpeed`, which skeletons override to cap at 700.
+- **Lesson** – anything applied on respawn must **set** values, not add to them. Reuse turns a small mistake into one that grows.
+
+### One skeleton teleported around instead of a group spawning
+
+- **Symptom** – a group of three would sometimes produce one skeleton, standing at the last spawn spot.
+- **Cause** – waking a body removes its dead tag a moment later, not instantly, so in the same loop the barrack saw the same body as "still dead, ready" and handed it out again, moving it each time.
+- **Fix** – the `ClaimedThisPass` set: bodies handed out in this group are skipped.
+- **Lesson** – when one step finishes later than the line that started it, don't trust the state it changes until then. Track what you've already done yourself.
+
+### Reused skeletons came back invisible
+
+- **Symptom** – some skeletons from the pool were invisible but still fighting.
+- **Cause** – a body reused mid-dissolve: the dissolve code saved the see-through dissolve materials as the "originals", so restoring them restored invisibility.
+- **Fix** – bodies are only reused 4 seconds after death; the dissolve restores first if one is already running; `Activate` and `OnRespawn` restore the original materials as a safety net; and dissolving is blocked on living characters.
+- **Lesson** – a pooled object has to be fully reset, and never reused while something is still changing it.
+
+### Skeletons started attacking again after the round ended
+
+- **Symptom** – during the round-end screen, skeletons would wake up and attack.
+- **Cause** – a stun, knock-back or death wearing off after round end removed its tag and restarted the brain. Stopping the tree also didn't stop a swing already in progress, or the eyes.
+- **Fix** – a `bBehaviorStoppedForRound` flag every "start again" checks, and `StopAIBehavior` now cancels abilities, stops movement and turns the senses off as well as stopping the tree.
+- **Lesson** – "stop" has to stop everything that can act, and anything that can restart has to ask whether it's allowed to.
+
+### Flanking made skeletons swap sides mid-fight
+
+- **Symptom** – skeletons surrounding a hero kept changing places.
+- **Cause** – each skeleton's side came from its position in a list of skeletons on that target, rebuilt every 0.3 s. Whenever one joined, died or switched target, everyone's position shifted.
+- **Fix** – switched off for now. The planned version claims a side once and keeps it (see What I'd do differently).
+- **Lesson** – a decision worked out from "my place in a list" changes whenever the list changes. Store the decision itself.
 
 ## Optimisations
 
-TODO: before/after, with numbers where possible.
+- **Pooling** – about 250 spawns per barrack in a five-minute round become a few dozen actors.
+- **Thinking on timers** – services run 2–4 times a second, not every frame, with random deviation so 40 skeletons don't all think in the same frame.
+- **Flags found once** – the services find the three flags on their first tick and keep them, instead of searching the level every time.
+- **Paused brains** – dead and stunned skeletons don't run their tree, and dead ones have their senses off.
+- **Enemies only** – sight only reports enemies, so friendly skeletons never enter the target loops.
+- **To measure** – each round's first groups are all new spawns, and the barrack still ticks every frame for nothing. Unreal Insights on the first seconds of a round will show whether either matters.
 
 ## What I'd do differently
 
-TODO: honest self-critique and planned refactors.
+- **One place picks targets** – today three pieces of code write `Target`. I'd keep only the scoring, and add a limit of four skeletons per hero so they don't all pile on one player.
+- **Claim a side, keep it** – attack slots stored on each hero: a skeleton claims the free slot nearest to it when it locks on, and keeps it until its target changes or someone dies. That fixes flanking and enforces the four-per-hero limit in one place.
+- **Per-skeleton memory in node memory** – services and tasks are shared by every skeleton running the tree, so the 2-second target re-check timer is currently shared too. Per-skeleton state belongs in node memory.
+- **An attack task that waits** – stay in progress through the combo, and only go on to the second swing if the same hero is still in range.
+- **Remove timing guesses** – a "start equipped" option for skeletons' swords instead of a 0.5 s timer, and a check that reused skeletons still have their sword out.
+- **Positions from the navmesh** – Unreal's Environment Query System (EQS) could pick dodge, spread and flank points by testing real points on the navmesh, instead of my circle maths, which can choose a dodge point outside the arena.
+- **Delete what does nothing** – the tree branch that can never run, and the minimum-skeleton setting that never changes anything.

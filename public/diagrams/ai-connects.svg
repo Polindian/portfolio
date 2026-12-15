@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 470" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="How the AI connects to the rest of the game. Skeletons are characters like heroes; only the brain is different. GAS and combat: the same ability system, combo, damage effects, armour, hit reactions, death and rewards, and the dodge reads heroes' heavy-attack tags. Gameplay framework: the game mode starts and stops the barracks and calls StopAIBehavior at round end, and flags and capture rates drive the goals. Networking: the brain only exists on the server, clients see replicated movement and tags, and death sounds play from the replicated tag. UI: the same overhead health bar as heroes, coloured by team against the local player. Audio: death, scream and idle screams per skeleton with distance checks and voice limits. Teams: the barrack sets the team before spawning, and the skin, light, sight and hit filtering all read it. The AI hears about changes through blackboard notes that services write and the tree's gates watch, gameplay tag events for dead, stun and fallback that pause the brain, and perception events for seen, lost and forgotten enemies.">
+<defs></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="10" y="14" width="1080" height="300" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="38" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">SKELETONS ARE CHARACTERS LIKE HEROES · ONLY THE BRAIN IS DIFFERENT</text>
+<rect x="28" y="48" width="324" height="118" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="42" y="73" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">GAS &amp; combat</text>
+<text x="42" y="96" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">same ability system, combo, damage effects,</text>
+<text x="42" y="114" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">armour, hit reactions, death and rewards</text>
+<text x="42" y="132" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">dodge reads heroes’ heavy-attack tags</text>
+<rect x="388" y="48" width="324" height="118" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="402" y="73" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Gameplay framework</text>
+<text x="402" y="96" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">game mode starts and stops the barracks</text>
+<text x="402" y="114" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">and calls StopAIBehavior at round end</text>
+<text x="402" y="132" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">flags and capture rates drive the goals</text>
+<rect x="748" y="48" width="324" height="118" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="762" y="73" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Networking</text>
+<text x="762" y="96" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the brain only exists on the server</text>
+<text x="762" y="114" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">clients see replicated movement and tags</text>
+<text x="762" y="132" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">death sounds play from the replicated tag</text>
+<rect x="28" y="182" width="324" height="118" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="42" y="207" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">UI</text>
+<text x="42" y="230" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the same overhead health bar as heroes,</text>
+<text x="42" y="248" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">coloured by team against the local player</text>
+<text x="42" y="266" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start"></text>
+<rect x="388" y="182" width="324" height="118" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="402" y="207" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Audio</text>
+<text x="402" y="230" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">death, scream and idle screams per skeleton</text>
+<text x="402" y="248" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">with distance checks and voice limits</text>
+<text x="402" y="266" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start"></text>
+<rect x="748" y="182" width="324" height="118" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="762" y="207" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Teams</text>
+<text x="762" y="230" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the barrack sets the team before spawning;</text>
+<text x="762" y="248" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">skin, light, sight and hit filtering</text>
+<text x="762" y="266" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">all read it</text>
+<rect x="10" y="338" width="1080" height="120" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="362" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">HOW THE AI HEARS ABOUT CHANGES</text>
+<rect x="28" y="370" width="336" height="76" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="42" y="395" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Blackboard notes</text>
+<text x="42" y="418" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">services write, the tree’s gates watch</text>
+<rect x="382" y="370" width="336" height="76" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="396" y="395" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Gameplay tag events</text>
+<text x="396" y="418" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">dead, stun, fallback pause the brain</text>
+<rect x="736" y="370" width="336" height="76" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="750" y="395" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Perception events</text>
+<text x="750" y="418" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">seen, lost and forgotten enemies</text>
+</svg>

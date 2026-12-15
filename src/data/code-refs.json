@@ -211,6 +211,11 @@
       "start": 271,
       "end": 301
     },
+    "AChrisGameMode::DestroyAllAI": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
+      "start": 985,
+      "end": 991
+    },
     "AChrisGameMode::DetermineRoundWinner": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
       "start": 539,
@@ -316,6 +321,11 @@
       "start": 85,
       "end": 99
     },
+    "AChrisGameMode::StartAllAISpawning": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
+      "start": 954,
+      "end": 983
+    },
     "AChrisGameMode::StartCountdown": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
       "start": 254,
@@ -350,6 +360,11 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
       "start": 765,
       "end": 780
+    },
+    "AChrisGameMode::StopAllAISpawning": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
+      "start": 946,
+      "end": 952
     },
     "AChrisGameMode::TryFinishLoadingHold": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
@@ -650,6 +665,61 @@
       "path": "Source/AnimationTesting/Private/AI/SkeletonAI.cpp",
       "start": 138,
       "end": 155
+    },
+    "ASkeletonAI::OnRespawn": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonAI.cpp",
+      "start": 157,
+      "end": 181
+    },
+    "ASkeletonBarrack::DestroyAllSkeletons": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 220,
+      "end": 231
+    },
+    "ASkeletonBarrack::GetNextAvailableSkeleton": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 191,
+      "end": 202
+    },
+    "ASkeletonBarrack::GetNextSpawnSpot": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 95,
+      "end": 132
+    },
+    "ASkeletonBarrack::IsSpawnSpotOccupied": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 43,
+      "end": 62
+    },
+    "ASkeletonBarrack::SnapToGround": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 233,
+      "end": 250
+    },
+    "ASkeletonBarrack::SpawnNewGroup": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 64,
+      "end": 93
+    },
+    "ASkeletonBarrack::SpawnNewSkeletons": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 135,
+      "end": 189
+    },
+    "ASkeletonBarrack::StartSpawning": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 209,
+      "end": 218
+    },
+    "ASkeletonBarrack::StartSpawningFixedGroup": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 18,
+      "end": 27
+    },
+    "ASkeletonBarrack::StopSpawning": {
+      "path": "Source/AnimationTesting/Private/AI/SkeletonBarrack.cpp",
+      "start": 204,
+      "end": 207
     },
     "ATargetActor_Around::ActorInDetectionRange": {
       "path": "Source/AnimationTesting/Private/TargetActor_Around.cpp",
