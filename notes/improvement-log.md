@@ -53,6 +53,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Busier practice arena:** in practice, run the player's own barrack with 2 per group and the enemy's with 4 (today the player's barrack is skipped).
 - **Barrack tidy-up:** turn off the barrack's empty Tick; rename `SpawnIntervalTimerHnadle`; fetch the spawn spot only after a skeleton is found (see "AI: Barrack findings").
 - **Spawn health lambda:** capture a `TWeakObjectPtr` instead of the raw `NewSkeleton`, or delete the lambda once the initial-effects order is fixed (see "AI: Barrack findings").
+- **Test: reused skeletons still attack (likely bug):** `AChrisCharacter::Respawn` calls `ResetToUnequipped`, which removes `WeaponsEquipped`, and nothing adds it back for a pooled skeleton (see "AI: Reused skeletons may lose their sword").
+- **Skeletons skip the respawn timer:** let `ASkeletonAI` opt out of the `RespawnDelay` timer instead of setting it to 9999.
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -537,3 +539,15 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Health filled twice, possibly hiding a bug:** the lambda sets Health = MaxHealth one tick after spawning, but `GE_FullStatAI` is already an initial effect. Because `GE_FullStatAI` is index 0 and `GE_Init_Skeleton` index 1 in the data asset, FullStat may run before MaxHealth is set, and this lambda may be what makes health correct. Swap the order in the data asset, test that new skeletons spawn at full health without the lambda, then delete it.
 - **Typo:** `SpawnIntervalTimerHnadle` → `SpawnIntervalTimerHandle`.
 - **Round-start hitch to measure:** the pool is destroyed every round, so each round's first groups are all new spawns. Record the first seconds of a round with Unreal Insights; if spawning shows a hitch, pre-spawn a few hidden skeletons during the black screen.
+
+## AI: Reused skeletons may lose their sword
+
+**Found:** 15 Dec 2026, AI page Part 4 (needs a test before changing anything).
+
+**Chain:** barrack → `ASkeletonAI::Activate` → `RespawnImmediately` removes the dead tag → `AChrisCharacter::DeathTagUpdated` (count 0) → `AChrisCharacter::Respawn` → `USwordEquipComponent::ResetToUnequipped` → `UpdateEquippedTag` **removes `WeaponsEquipped`**. `UGA_Combo` requires that tag, and the controller only adds it once, in `OnPossess` (the 0.5 s timer). So a skeleton reused from the pool may never be able to start its combo again.
+
+**Test:** kill one skeleton early in a round, follow it (AI debugger or the gameplay debugger's tag list) until the barrack reuses it, and see whether it swings. Check its tags for `WeaponsEquipped`.
+
+**Fix if confirmed:** the "start equipped" option on the sword component (already in the log) should also apply in `ResetToUnequipped`: for skeletons, reset to *equipped*. Or skip the reset for characters that aren't player-controlled.
+
+**Related tidy-up:** `AChrisCharacter::DeathMontageFinished` starts the `RespawnDelay` timer for every character. Skeleton_BP sets it to about 9999 so the barrack always revives first. A pending timer costs almost nothing (the timer manager only checks the soonest one each frame, and `CancelDeathTimers` clears it on reuse), but a `bRespawnsOnTimer` flag that skeletons turn off would make the intent obvious and remove the magic number.
