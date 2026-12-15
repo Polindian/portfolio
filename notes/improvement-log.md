@@ -55,6 +55,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Spawn health lambda:** capture a `TWeakObjectPtr` instead of the raw `NewSkeleton`, or delete the lambda once the initial-effects order is fixed (see "AI: Barrack findings").
 - **Test: reused skeletons still attack (likely bug):** `AChrisCharacter::Respawn` calls `ResetToUnequipped`, which removes `WeaponsEquipped`, and nothing adds it back for a pooled skeleton (see "AI: Reused skeletons may lose their sword").
 - **Skeletons skip the respawn timer:** let `ASkeletonAI` opt out of the `RespawnDelay` timer instead of setting it to 9999.
+- **Simpler SpawnNewGroup:** collect the ready bodies in one pass first, then wake them, then spawn the rest; removes `ClaimedThisPass` (see "AI: One-pass group filling").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -551,3 +552,27 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 **Fix if confirmed:** the "start equipped" option on the sword component (already in the log) should also apply in `ResetToUnequipped`: for skeletons, reset to *equipped*. Or skip the reset for characters that aren't player-controlled.
 
 **Related tidy-up:** `AChrisCharacter::DeathMontageFinished` starts the `RespawnDelay` timer for every character. Skeleton_BP sets it to about 9999 so the barrack always revives first. A pending timer costs almost nothing (the timer manager only checks the soonest one each frame, and `CancelDeathTimers` clears it on reuse), but a `bRespawnsOnTimer` flag that skeletons turn off would make the intent obvious and remove the magic number.
+
+## AI: One-pass group filling
+
+**Idea:** 15 Dec 2026 (Christopher asked why it isn't one loop).
+
+Today `SpawnNewGroup` loops once per skeleton needed, and each pass calls `GetNextAvailableSkeleton`, which scans the whole pool again. Because a woken body still looks dead for a moment, it needs `ClaimedThisPass` to avoid picking the same body twice.
+
+Simpler: **collect first, then act.**
+
+```cpp
+TArray<ASkeletonAI*> Ready;
+for (ASkeletonAI* Skeleton : SkeletonPool)          // one pass over the pool
+{
+    if (Ready.Num() == SkeletonPerGroup) break;     // group already full
+    if (Skeleton && Skeleton->IsReadyForReuse()) Ready.Add(Skeleton);
+}
+for (ASkeletonAI* Skeleton : Ready)                  // now wake them
+{
+    // spot = GetNextSpawnSpot(); SetActorTransform; Activate
+}
+SpawnNewSkeletons(SkeletonPerGroup - Ready.Num());   // the rest are new
+```
+
+Each body is in the pool once, so it can only be collected once: no claimed set needed, and no body is woken until all are chosen, so the dead-tag delay doesn't matter. It also scans the pool once instead of once per skeleton, and only takes a spawn spot for bodies that exist (fixes the wasted-spot finding). Test: same group sizes, no duplicates, no teleporting.
