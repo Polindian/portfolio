@@ -50,6 +50,9 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Attack task waits for the combo:** make the AI attack task stay InProgress until the combo ends, instead of pressing again on every tree pass (see "AI: Attack presses mid-combo").
 - **Skeleton sword starts equipped:** give the sword equip component a "start equipped" option for skeletons and delete the 0.5 s tag timer in `OnPossess`.
 - **Editor check, skeleton initial effects order:** `GE_FullStatAI` is index 0 and `GE_Init_Skeleton` index 1; if FullStat sets Health = MaxHealth, it runs before MaxHealth is set. Swap them unless Init also sets Health.
+- **Busier practice arena:** in practice, run the player's own barrack with 2 per group and the enemy's with 4 (today the player's barrack is skipped).
+- **Barrack tidy-up:** turn off the barrack's empty Tick; rename `SpawnIntervalTimerHnadle`; fetch the spawn spot only after a skeleton is found (see "AI: Barrack findings").
+- **Spawn health lambda:** capture a `TWeakObjectPtr` instead of the raw `NewSkeleton`, or delete the lambda once the initial-effects order is fixed (see "AI: Barrack findings").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -522,3 +525,15 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 5. On the combo ending: `FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded)` and unbind.
 6. `AbortTask` (e.g. the dodge gate aborts Both): `CancelAbilityHandle(ComboHandle)`, unbind, return `Aborted`.
 7. Test: a hero steps out of range after the first swing (no second swing); stays in range (both swings); a heavy attack starts mid-combo (the skeleton cancels and dodges).
+
+## AI: Barrack findings
+
+**Found:** 15 Dec 2026, AI page Part 4.
+
+- **Practice idea (Christopher):** practice runs only the enemy barracks with `PracticeAIGroupSize`. Make it two values, e.g. `PracticeAllyGroupSize = 2` and `PracticeEnemyGroupSize = 4`, and run both barracks, so the arena is busier and the player has some allies.
+- **Empty Tick:** `ASkeletonBarrack` sets `PrimaryActorTick.bCanEverTick = true` and its `Tick` only calls `Super`. Set it to false and delete `Tick`; spawning is timer-driven.
+- **Wasted spawn spot:** in `SpawnNewGroup`, `GetNextSpawnSpot()` is called at the top of each loop, before checking whether a pooled skeleton is available. On the loop that finds none and `break`s, a spot has been used up for nothing, so the new skeletons start one spot further on. Fetch the spot after `GetNextAvailableSkeleton` succeeds.
+- **Raw pointer in a timer lambda:** `SpawnNewSkeletons` captures `[NewSkeleton]` (raw) for `SetTimerForNextTick`, then calls `IsValid`. Use `TWeakObjectPtr<ASkeletonAI> WeakSkeleton = NewSkeleton;` and `if (!WeakSkeleton.IsValid()) return;`, the same as the controller's equip timer.
+- **Health filled twice, possibly hiding a bug:** the lambda sets Health = MaxHealth one tick after spawning, but `GE_FullStatAI` is already an initial effect. Because `GE_FullStatAI` is index 0 and `GE_Init_Skeleton` index 1 in the data asset, FullStat may run before MaxHealth is set, and this lambda may be what makes health correct. Swap the order in the data asset, test that new skeletons spawn at full health without the lambda, then delete it.
+- **Typo:** `SpawnIntervalTimerHnadle` → `SpawnIntervalTimerHandle`.
+- **Round-start hitch to measure:** the pool is destroyed every round, so each round's first groups are all new spawns. Record the first seconds of a round with Unreal Insights; if spawning shows a hitch, pre-spawn a few hidden skeletons during the black screen.
