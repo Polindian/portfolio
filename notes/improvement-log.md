@@ -60,6 +60,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Audio tidy-ups:** `StopLoopingSound` never destroys loop components; vignette has no 30–35% gap; leftover `[LowHealth]` and `[AI Speed]` warning logs (see "Audio: Part 1 findings").
 - **Planned feature: level number over heroes' health bars, gold for the match leader** (see "Planned feature: overhead level and leader").
 - **Start hero Level at 1 on every machine:** `InitLevel(1.f)` in a `UCHeroAttributeSet` constructor, so clients never see 0 → 1 (see "Audio: level-up sound and the 0 → 1 copy").
+- **Sound notifies and cues: skip the dedicated server in the 3D modes; optional 3D voices** (see "Audio: Part 3 findings").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -627,3 +628,9 @@ Each body is in the pool once, so it can only be collected once: no claimed set 
 - Why not let each client work it out: they could (`Experience` replicates to everyone), but each gauge would need to hear about every other hero's change. One replicated value means every screen agrees, matching how the rest of the game works.
 
 **Decide first:** ties (gold for everyone tied, nobody, or whoever got there first), and whether the leader also sees gold on their own HUD level.
+
+
+## Audio: Part 3 findings (2026-12-17)
+
+- **3D modes run on the dedicated server:** `UAnimNotify_ChrisSound::Notify` and `UChrisSoundCueNotify::OnExecute_Implementation` have no `NM_DedicatedServer` check, so `WorldAtLocation`/`WorldAttached` look up and "play" a sound on a server with no speakers. Harmless waste. Return early in the two world cases (not in `OwnerOnly2D`, which already returns there), matching `ASkeletonAI::OnDead`. Keep the montage-editor preview working: it isn't a dedicated server, so it's unaffected.
+- **Optional: voices in 3D.** `PlayAtLocation` and `PlayAttached` take no override library, so a 3D grunt always comes from the global library, never the hero's voice. If other players should hear a hero's own grunt (for example a death grunt at the body), add an `OverrideLibrary` parameter to both (looked up first, like `Play2D`) and pass `Character->GetVoiceLibrary()` from the world modes.
