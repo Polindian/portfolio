@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 756" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="A table of which machines run each kind of code in Champions Arena, and so who hears the sounds it plays. Columns: the server, you (the player the code is about), and everyone else. Server-only code, such as damage, rewards and AI, runs only on the server; no sounds are played there, because Play2D on a dedicated server plays to no speakers. An ability, such as GA_Combo or StabAbility, runs on the server and on you; the combo chime in TryCommitNextCombo and HandleComboCommit is filtered with IsLocallyControlled, so only you hear it. An OnRep of a value copied to everyone runs on you and everyone else but not the server; the level-up in OnRep_Level is filtered with IsLocallyControlled so only you hear it, and the flag slam in OnRep_BannerState uses PlayAtLocation so everyone hears it. A replicated tag's event, such as stats.dead, runs on every machine; the hero death sound in DeathTagUpdated is filtered with IsLocallyControlledByPlayer, and the skeleton death in OnDead skips the server and plays at the body. An attribute changing, such as health, runs on every machine; the heartbeat in HealthUpdated is filtered with IsLocallyControlled and IsPlayerControlled so only you hear it. A Client RPC goes from the server to one owner and runs only on you; the skill upgrade in Client_AbilitySpecLevelUpdated and the arena music in Client_OnCountdownStart need no filter. Each machine's own timer is not networked and runs on every player's machine but is skipped on the server; the skeleton scream in TryScream plays in 3D if the skeleton is near that machine's player, at random times, so players hear different screams. The dedicated server runs code but has no speakers. The rule: my play functions send nothing over the network, so a sound plays only on a machine whose code calls it. Find which machines run the code, then filter: for only mine, IsLocallyControlled and Play2D; for everyone near it, no filter and PlayAtLocation, skipping the dedicated server.">
+<defs></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="10" y="10" width="1080" height="594" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="34" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">WHICH MACHINES RUN THE CODE · AND WHO HEARS THE SOUND</text>
+<text x="28" y="64" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">How the code gets to a machine</text>
+<text x="360" y="64" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="middle">Server</text>
+<text x="450" y="64" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="middle">You</text>
+<text x="545" y="64" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="middle">Everyone else</text>
+<text x="610" y="64" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">Sounds in my game · the filter that decides who hears it</text>
+<rect x="28" y="80" width="1044" height="62" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="106" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">Server-only code</text>
+<text x="44" y="126" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">DoDamage, rewards, AI</text>
+<rect x="334" y="99" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="360" y="115" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<text x="450" y="116" font-size="14" fill="#9aa3b2" font-weight="400" text-anchor="middle">—</text>
+<text x="545" y="116" font-size="14" fill="#9aa3b2" font-weight="400" text-anchor="middle">—</text>
+<text x="610" y="106" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="start">nothing plays sound here: Play2D on a dedicated</text>
+<text x="610" y="126" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="start">server plays to no speakers</text>
+<rect x="28" y="150" width="1044" height="62" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="176" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">An ability</text>
+<text x="44" y="196" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">GA_Combo, StabAbility</text>
+<rect x="334" y="169" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="360" y="185" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<rect x="424" y="169" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="450" y="185" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<text x="545" y="186" font-size="14" fill="#9aa3b2" font-weight="400" text-anchor="middle">—</text>
+<text x="610" y="176" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">combo chime · TryCommitNextCombo, HandleComboCommit</text>
+<text x="610" y="196" font-size="11" fill="#d9822b" font-weight="400" text-anchor="start">IsLocallyControlled() → only you</text>
+<rect x="28" y="220" width="1044" height="62" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="246" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">OnRep of a value copied to everyone</text>
+<text x="44" y="266" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">COND_None</text>
+<text x="360" y="256" font-size="14" fill="#9aa3b2" font-weight="400" text-anchor="middle">—</text>
+<rect x="424" y="239" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="450" y="255" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<rect x="519" y="239" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="545" y="255" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<text x="610" y="246" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">level-up · OnRep_Level → IsLocallyControlled() → only you</text>
+<text x="610" y="266" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">flag slam · OnRep_BannerState → PlayAtLocation → all</text>
+<rect x="28" y="290" width="1044" height="62" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="316" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">A replicated tag’s event</text>
+<text x="44" y="336" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">stats.dead</text>
+<rect x="334" y="309" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="360" y="325" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<rect x="424" y="309" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="450" y="325" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<rect x="519" y="309" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="545" y="325" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<text x="610" y="316" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">hero death · DeathTagUpdated → IsLocallyControlledByPlayer()</text>
+<text x="610" y="336" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">skeleton death · OnDead → skip server → PlayAtLocation</text>
+<rect x="28" y="360" width="1044" height="62" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="386" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">An attribute changing</text>
+<text x="44" y="406" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">health</text>
+<rect x="334" y="379" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="360" y="395" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<rect x="424" y="379" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="450" y="395" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<rect x="519" y="379" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="545" y="395" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<text x="610" y="386" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">heartbeat · HealthUpdated</text>
+<text x="610" y="406" font-size="11" fill="#d9822b" font-weight="400" text-anchor="start">IsLocallyControlled() &amp;&amp; IsPlayerControlled() → only you</text>
+<rect x="28" y="430" width="1044" height="62" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="456" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">A Client RPC</text>
+<text x="44" y="476" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">server → one owner</text>
+<text x="360" y="466" font-size="14" fill="#9aa3b2" font-weight="400" text-anchor="middle">—</text>
+<rect x="424" y="449" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="450" y="465" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<text x="545" y="466" font-size="14" fill="#9aa3b2" font-weight="400" text-anchor="middle">—</text>
+<text x="610" y="456" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">skill upgrade · Client_AbilitySpecLevelUpdated</text>
+<text x="610" y="476" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">arena music · Client_OnCountdownStart · no filter needed</text>
+<rect x="28" y="500" width="1044" height="62" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="526" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">Each machine’s own timer</text>
+<text x="44" y="546" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">not networked</text>
+<text x="360" y="536" font-size="14" fill="#9aa3b2" font-weight="400" text-anchor="middle">—</text>
+<rect x="424" y="519" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="450" y="535" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<rect x="519" y="519" width="52" height="24" rx="12" fill="#6cc070" fill-opacity="0.18" stroke="#6cc070"/>
+<text x="545" y="535" font-size="11" fill="#6cc070" font-weight="700" text-anchor="middle">runs</text>
+<text x="610" y="526" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">skeleton scream · TryScream: is it near MY player? → 3D</text>
+<text x="610" y="546" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="start">random per machine, so players hear different screams</text>
+<text x="360" y="582" font-size="11" fill="#9aa3b2" font-weight="400" text-anchor="middle">a dedicated server runs code, but has no speakers</text>
+<rect x="10" y="610" width="1080" height="96" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="634" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">THE RULE</text>
+<text x="28" y="660" font-size="12.5" fill="#e6e8ee" font-weight="400" text-anchor="start">My play functions send nothing over the network. A sound plays only on a machine whose code calls it. So: find which machines run the code,</text>
+<text x="28" y="684" font-size="12.5" fill="#e6e8ee" font-weight="400" text-anchor="start">then filter. Only mine → IsLocallyControlled() + Play2D. Everyone near it → no filter + PlayAtLocation, skipping the dedicated server.</text>
+</svg>

@@ -169,6 +169,95 @@ else if (HealthPercent <= 0.f || HealthPercent >= LowHealthAudioStopThreshold)  
 - **One subsystem on the game instance** – no setup, no passing references around, one load at startup, and it outlives every map.
 - **The caller owns its loops** – whoever starts a loop knows when it should end. The subsystem stays simple, and `StopLoopingSound` clears the caller's pointer so a loop can't be stopped twice or left playing.
 
+### Sound routing over the network
+
+<figure class="diagram">
+  <a href="../../diagrams/audio-routing.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/audio-routing.svg" alt="A table of which machines run each kind of code in Champions Arena, and so who hears the sounds it plays. Columns: the server, you (the player the code is about), and everyone else. Server-only code, such as damage, rewards and AI, runs only on the server; no sounds are played there, because Play2D on a dedicated server plays to no speakers. An ability, such as GA_Combo or StabAbility, runs on the server and on you; the combo chime in TryCommitNextCombo and HandleComboCommit is filtered with IsLocallyControlled, so only you hear it. An OnRep of a value copied to everyone runs on you and everyone else but not the server; the level-up in OnRep_Level is filtered with IsLocallyControlled so only you hear it, and the flag slam in OnRep_BannerState uses PlayAtLocation so everyone hears it. A replicated tag's event, such as stats.dead, runs on every machine; the hero death sound in DeathTagUpdated is filtered with IsLocallyControlledByPlayer, and the skeleton death in OnDead skips the server and plays at the body. An attribute changing, such as health, runs on every machine; the heartbeat in HealthUpdated is filtered with IsLocallyControlled and IsPlayerControlled so only you hear it. A Client RPC goes from the server to one owner and runs only on you; the skill upgrade in Client_AbilitySpecLevelUpdated and the arena music in Client_OnCountdownStart need no filter. Each machine's own timer is not networked and runs on every player's machine but is skipped on the server; the skeleton scream in TryScream plays in 3D if the skeleton is near that machine's player, at random times, so players hear different screams. The dedicated server runs code but has no speakers. The rule: my play functions send nothing over the network, so a sound plays only on a machine whose code calls it. Find which machines run the code, then filter: for only mine, IsLocallyControlled and Play2D; for everyone near it, no filter and PlayAtLocation, skipping the dedicated server." /></a>
+  <figcaption>Every sound in a match, sorted by how its code reaches each machine, and the one check that decides who hears it.</figcaption>
+</figure>
+
+#### What it does
+
+In a multiplayer match, each sound has to reach the right players. Your level-up chime, heartbeat and combo chime are only for you. A skeleton dying, or the flag slamming down, is for everyone nearby, and it gets quieter with distance. The dedicated server, which has no speakers, should play nothing at all.
+
+#### The short version
+
+None of my play functions send anything over the network. `Play2D` and `PlayAtLocation` just play through the speakers of the machine that calls them. So the question for every sound is never "how do I send this sound?" but **"which machines already run this code?"** Then one check narrows it down:
+
+- **For "only mine"** – `IsLocallyControlled()`, then `Play2D`.
+- **For "everyone near it"** – no check, `PlayAtLocation`, and an early return on the dedicated server.
+
+The game already sends the facts that matter (a dead tag, a level, a flag state), and each machine turns those facts into sound by itself.
+
+#### Step by step
+
+Each row is one way code reaches a machine, matching the rows in the diagram.
+
+| How the code gets there | Runs on | Sound | Check | Who hears it |
+|---|---|---|---|---|
+| Server-only code | Server | none | – | nobody (no speakers) |
+| An ability | Server + the player using it | Combo chime: [`TryCommitNextCombo`](code:UGA_Combo::TryCommitNextCombo), [`HandleComboCommit`](code:UStabAbility::HandleComboCommit) | `IsLocallyControlled()` | the attacker |
+| OnRep, copied to everyone | Every client, **not** the server | Level-up: [`OnRep_Level`](code:UCHeroAttributeSet::OnRep_Level) | `IsLocallyControlled()` | the player who levelled |
+| | | Flag slam: [`OnRep_BannerState`](code:AFlag::OnRep_BannerState) → [`ApplyBannerState`](code:AFlag::ApplyBannerState) | none, 3D | everyone, by distance |
+| A replicated tag's event | Every machine | Hero death: [`DeathTagUpdated`](code:AChrisCharacter::DeathTagUpdated) | `IsLocallyControlledByPlayer()` | the player who died |
+| | | Skeleton death: [`OnDead`](code:ASkeletonAI::OnDead) | skip the dedicated server, 3D | everyone, by distance |
+| An attribute changing | Every machine | Heartbeat: [`HealthUpdated`](code:UChrisAbilitySystemComponent::HealthUpdated) | `IsLocallyControlled() && IsPlayerControlled()` | the low-health player |
+| A Client RPC | Only the owning player | Skill upgrade: `Client_AbilitySpecLevelUpdated`; arena music: `Client_OnCountdownStart` | none needed | that player |
+| Each machine's own timer | Every client | Skeleton scream: [`TryScream`](code:ASkeletonAI::TryScream) | near **my** player? 3D | each player, at different times |
+
+#### How it works
+
+**First, the words** – the **server** runs the real match: damage, AI, movement, who captured a flag. A **dedicated server** is a server with no player, no screen and no speakers. A **client** is each player's game. To **replicate** is for the server to copy a value or tag to the clients. An **RPC** (remote procedure call) is a function call sent from one machine to another. `IsLocallyControlled()` asks "is the player sitting at **this** machine driving this character?", which is true on exactly one machine for each hero.
+
+**`Play2D` is local, on purpose** – inside, `Play2D` calls `UGameplayStatics::PlaySound2D`, which plays through this machine's speakers and nothing else. If server-only code called `Play2D`, nobody would hear it: the dedicated server has no speakers, and nothing tells the clients. That's why no sound in the game starts on the server and gets sent out. Every sound is played by the machine that should hear it, when that machine finds out something happened.
+
+**Abilities: the server and you, never the others** – when you attack, the combo ability runs in two places: on the **server**, which makes it real (damage, effects), and on **your machine**, which **predicts** it so it responds instantly without waiting for the server. It never runs on other players' machines; they just see your character's animation, which the server replicates.
+
+So the combo chime in `TryCommitNextCombo` is inside `if (IsLocallyControlled())`. On a dedicated server, removing that check would change nothing you could hear: your copy would still play it once, and the server's copy would play to no speakers. The check matters on a **listen server**, where one player's PC **is** the server. That PC runs the server copy of **every** player's combo, so without the check, the host would hear everyone's chime as if it were their own. The check makes the chime belong to the attacker, whatever kind of server is running.
+
+**OnRep: every client, never the server** – `Level` is replicated with `COND_None`, meaning "copy it to everyone", so every player can see everyone's level. When a new value **arrives** on a client, Unreal calls `OnRep_Level` there. That means it runs on **every client, for every hero**. It **never runs on the server**: in C++, an OnRep only fires when a value arrives over the network, and the server is where the value was changed. This is the path of a level-up, start to finish:
+
+1. On the server, you gain experience, and `ExperienceUpdated` raises your `Level` from 2 to 3.
+2. The server copies the new `Level` to every client.
+3. On every client, `OnRep_Level` runs with `OldValue` = 2.
+4. Each machine runs three checks:
+   - `OldValue >= 1` – skip the very first copy, when a client's level goes from its default of 0 to the server's 1 on joining. Otherwise everyone would hear a level-up the moment the match starts.
+   - `GetLevel() > OldValue` – only an actual increase plays it, not a reset.
+   - `IsLocallyControlled()` – is this **my** hero? Without it, you'd hear a 2D level-up chime whenever **anyone** levelled up. Skeletons don't come into it: they don't have the hero attribute set at all.
+5. Only your machine passes all three and calls `Play2D(LevelUp)`.
+
+**The flag: set the value, then call it yourself** – when a flag is captured, the server's `PlayBannerSlam` sets `BannerState`, and clients get it through `OnRep_BannerState` → `ApplyBannerState`, which plays the slam with `PlayAtLocation`. Because OnRep doesn't fire on the server, `PlayBannerSlam` also calls `ApplyBannerState()` directly. On a dedicated server that only keeps the server's own state up to date, but on a listen server it's the only way the host sees and hears the slam. "Set the replicated value, then call what the OnRep calls" is the normal Unreal pattern for this. On the dedicated server the slam itself plays to no speakers: harmless, though an `NM_DedicatedServer` early-out like the skeletons' would skip the lookup and the Niagara effect.
+
+**Tags: one fact, many reactions** – when a character dies, the server adds the `stats.dead` tag, and gameplay tags replicate. Every machine has registered a **tag event** with `RegisterGameplayTagEvent`, so `DeathTagUpdated` runs on every machine when the tag arrives. From there:
+
+- `StartDeathSequence` runs everywhere, because everyone should see the body fall.
+- The hero's death sound, music muffle and YOU DIED banner are inside `IsLocallyControlledByPlayer()`, so only the player who died gets them.
+- For skeletons, `ASkeletonAI::OnDead` returns early with `if (GetNetMode() == NM_DedicatedServer)`, then plays the death and scream with `PlayAtLocation` at the body. That gives a 3D sound, louder up close and from the right direction, on every client.
+
+I could have sent a `NetMulticast` RPC ("play the death sound") from the server instead, but the tag is better:
+
+- **It's free** – the tag is already being sent, so a multicast would be a second message for every death.
+- **It's in sync** – the sound and the collapse start from the same tag arriving. A separate message could land a moment before or after.
+- **It's state, not an event** – a multicast is a one-off. If it's unreliable it can be dropped, and it only reaches players who can see that actor at that moment. The tag is a fact the server keeps sending until every client has it.
+
+**Client RPCs: already only yours** – a Client RPC goes from the server to the **one** player who owns that actor, and its `_Implementation` runs only on that player's machine. `Client_AbilitySpecLevelUpdated` runs when the server confirms a skill upgrade from the shop, and `Client_OnCountdownStart` starts the arena music. Unreal has already picked the right machine, so neither needs a check. That's the difference from abilities and OnReps, which run on several machines and have to ask "is this mine?".
+
+**Each machine on its own** – skeleton screams aren't networked at all. Each client gives each skeleton its own random timer (`ScheduleNextScream`), and `TryScream` only plays if the skeleton is near **that machine's** player (`IsNearLocalPlayer`). Two players next to each other may hear the same skeleton scream at different moments. That doesn't matter for ambient noise, and it costs no network traffic. The dedicated server never starts the timer.
+
+**Links to other sections**
+
+- **Audio subsystem & tag-driven sound library** (above) – the play functions this section decides when to call.
+- **Animation-timed sounds** (below) – notifies and gameplay cues have the same choice, as a dropdown: only mine, or 3D for everyone.
+- **[GAS & combat](../gas-and-combat/)** – abilities, prediction and the dead tag.
+- **[Networking & replication](../networking-and-replication/)** – replication, OnReps and RPCs in the rest of the game.
+
+#### Why I designed it this way
+
+- **Send facts, not sounds** – the game already replicates what happened (a tag, a level, a flag state). Each machine turning that into sound costs no extra network traffic, and the sound always matches what that player sees.
+- **One question per sound** – "which machines run this code?", then one check. Every sound in the game fits one row of the table, which makes a wrong one easy to find.
+- **Checks that work on any server** – `IsLocallyControlled()` gives the right answer on a dedicated server, a listen server or in single player, so the same code works everywhere.
+- **Skip the dedicated server** – it has no speakers, so 3D world sounds return early there instead of doing work nobody hears.
+
 ### Original music
 
 <div class="placeholder">GIF / screenshot: Original music</div>
@@ -176,22 +265,6 @@ else if (HealthPercent <= 0.f || HealthPercent >= LowHealthAudioStopThreshold)  
 #### What it does
 
 TODO: what you composed, tools and how it is used in game.
-
-#### How it works
-
-TODO
-
-#### Why I designed it this way
-
-TODO: alternatives considered and trade-offs.
-
-### Sound routing over the network
-
-<div class="placeholder">GIF / screenshot: Sound routing over the network</div>
-
-#### What it does
-
-TODO: who hears it, 2D vs 3D, and why.
 
 #### How it works
 
