@@ -826,6 +826,16 @@
       "start": 9,
       "end": 17
     },
+    "UAnimNotify_ChrisSound::GetNotifyName_Implementation": {
+      "path": "Source/AnimationTesting/Private/Audio/AnimNotify_ChrisSound.cpp",
+      "start": 65,
+      "end": 69
+    },
+    "UAnimNotify_ChrisSound::Notify": {
+      "path": "Source/AnimationTesting/Private/Audio/AnimNotify_ChrisSound.cpp",
+      "start": 10,
+      "end": 63
+    },
     "UBTService_CheckCombatMode::CheckForAoEDanger": {
       "path": "Source/AnimationTesting/Private/AI/BTService_CheckCombatMode.cpp",
       "start": 53,
@@ -1150,6 +1160,16 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 574,
       "end": 587
+    },
+    "UChrisSoundCueNotify::OnActive_Implementation": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisSoundCueNotify.cpp",
+      "start": 62,
+      "end": 67
+    },
+    "UChrisSoundCueNotify::OnExecute_Implementation": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisSoundCueNotify.cpp",
+      "start": 10,
+      "end": 60
     },
     "UChrisSoundLibrary::FindSound": {
       "path": "Source/AnimationTesting/Private/Audio/ChrisSoundLibrary.cpp",

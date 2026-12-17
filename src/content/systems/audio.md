@@ -258,6 +258,124 @@ I could have sent a `NetMulticast` RPC ("play the death sound") from the server 
 - **Checks that work on any server** – `IsLocallyControlled()` gives the right answer on a dedicated server, a listen server or in single player, so the same code works everywhere.
 - **Skip the dedicated server** – it has no speakers, so 3D world sounds return early there instead of doing work nobody hears.
 
+### Animation-timed sounds
+
+<figure class="diagram">
+  <a href="../../diagrams/audio-notifies.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/audio-notifies.svg" alt="How animation-timed sounds work, in eight numbered steps and two notes. Animation notify, a marker on the montage timeline: 1, a Chris Sound marker is placed on a montage with a sound tag, a mode and a use-character-voice option, and GetNotifyName shows the tag on the timeline; 2, montages replicate, so every machine plays the montage, and when it reaches the frame Unreal calls Notify on the one shared object for that marker; 3, by mode, owner-only 2D plays only if IsLocallyControlledByPlayer is true or it is the editor preview, and the world modes have no check and play in 3D; 4, it plays with Play2D and the character's voice library, PlayAtLocation at the mesh's position, or PlayAttached to the mesh, so it follows sockets and dashes. Gameplay cue, an effect saying this happened: 5, on the server, a hit reaction, heavy hit, consumable or projectile impact carries a cue tag and calls ExecuteGameplayCue; 6, every machine gets the cue, handled by UChrisSoundCueNotify, a static cue where one shared object handles every target, so its functions are const; 7, instant effects such as hits and heals call OnExecute, and duration effects such as timed buffs call OnActive, which calls OnExecute; 8, by mode, the 2D mode requires IsLocallyControlled and IsPlayerControlled, and the at-location mode uses the impact point if one is given, otherwise the actor. Whose voice, with one montage and three heroes: the notify asks the character playing the montage for its own voice library, set per hero blueprint, and Play2D searches it first. For audio.player.grunt.heavy: Yuri's library has no row for the exact tag; Yuri's library has a row for the parent audio.player.grunt, so Yuri's plays; the global library is never checked, being used only if the voice library has nothing. The shared-object rule: there is one notify object per marker and one cue object per cue, used by every character on every machine, so they hold settings only; anything per character, like a cooldown, lives on the character, or the cue becomes instanced, which can keep an audio component for a buff that loops until OnRemove." /></a>
+  <figcaption>Two ways a sound lands at exactly the right moment: a marker on an animation, or a gameplay cue from an effect. Both pick "only mine" or "everyone near it" with the same dropdown.</figcaption>
+</figure>
+
+#### What it does
+
+Sword swooshes, attack grunts, rolls and skill sounds play on the exact frame of the animation: as the blade moves, not when the button is pressed. Hit grunts, consumables and projectile impacts play the moment the effect lands. All three heroes share the same montages, but each one grunts in their own voice. All of this is set up in the editor: I drop a marker on a montage or pick a cue, choose a tag and a mode, and no code changes.
+
+#### The short version
+
+- **`UAnimNotify_ChrisSound`** – a marker I place on a montage's timeline. When the animation reaches it, Unreal calls the notify's `Notify` function. It plays its tag through the audio subsystem, using the voice library of whichever character is playing the montage.
+- **`UChrisSoundCueNotify`** – a **gameplay cue** handler. A gameplay cue is a cosmetic "this happened" message that GAS sends to every machine when an effect is applied, such as being hit or drinking a consumable. It plays its tag for instant effects (`OnExecute`) and when duration effects start (`OnActive`).
+
+Both have the same **Mode** dropdown (`EChrisCueSoundMode`): `OwnerOnly2D` (only the player it belongs to), `WorldAtLocation` (3D at a fixed point) or `WorldAttached` (3D, following the character).
+
+#### Step by step
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Place the marker | "Chris Sound" on a montage: `SoundTag`, `Mode`, `bUseCharacterVoice`; [`GetNotifyName`](code:UAnimNotify_ChrisSound::GetNotifyName_Implementation) shows the tag | Notify |
+| 2 | The frame is reached | The replicated montage plays on every machine → Unreal calls [`Notify`](code:UAnimNotify_ChrisSound::Notify) on the marker's shared object | Notify |
+| 3 | Pick by mode | `switch (Mode)`: `OwnerOnly2D` → `IsLocallyControlledByPlayer()` or the editor preview; world modes → no check | Notify |
+| 4 | Play it | [`Play2D`](code:UChrisAudioSubsystem::Play2D)`(Tag, GetVoiceLibrary())`, `PlayAtLocation(mesh position)` or `PlayAttached(mesh)` | Subsystem |
+| 5 | Effect on the server | A hit reaction, heavy hit, consumable or projectile impact carries a cue tag (`ExecuteGameplayCue` for impacts) | GAS |
+| 6 | Every machine gets it | GAS sends the cue → [`UChrisSoundCueNotify`](code:UChrisSoundCueNotify::OnExecute_Implementation), one shared object | Cue |
+| 7 | Instant or duration | Instant → `OnExecute`; duration → [`OnActive`](code:UChrisSoundCueNotify::OnActive_Implementation) → `OnExecute` | Cue |
+| 8 | Pick by mode, play | 2D → `IsLocallyControlled() && IsPlayerControlled()`; at location → `Parameters.Location`, else the actor | Cue, subsystem |
+
+#### How it works
+
+**Why a marker, not the ability** – an ability starts the moment you press the button, but the blade doesn't move until a few frames into the animation. A **notify** is a marker on the animation's timeline. Animators use them to fire events on exact frames. Playing the swoosh from a notify means it lands with the swing every time, even if I change the animation's speed. If the montage is cancelled before the swing, the swoosh never plays at all.
+
+**Unreal calls it, not me** – `UAnimNotify_ChrisSound` inherits from Unreal's `UAnimNotify` and **overrides** its `virtual` `Notify` function. `virtual` in the parent means "a child class may replace this"; `override` in mine says "I'm replacing it", and the compiler errors if no matching parent function exists. I never call `Notify` myself. The animation system reaches the marker's frame and calls `Notify` on whatever notify sits there, holding it as a plain `UAnimNotify*`, and my version runs. That's **polymorphism**: the engine's code runs my code without knowing my class exists. `GetNotifyName_Implementation` is overridden the same way, so the timeline shows `audio.player.swoosh.light` instead of "Chris Sound".
+
+**One object, shared by everyone** – this is the part that's easy to miss. Unreal does **not** create a notify for each character. There is **one** `UAnimNotify_ChrisSound` object for each marker I place, stored inside the montage asset, and **every** character playing that montage uses it: all three heroes, on every machine.
+
+That decides what the class is allowed to hold. Its members are **settings**, the same for everyone: `SoundTag`, `Mode` and `bUseCharacterVoice`. It must never hold **state** that belongs to one character. Say I added `float LastPlayTime` to stop a grunt repeating too quickly. It would compile, but Christos's grunt would set it, and Yuri's grunt a moment later would see that time and be skipped. Players would silence each other. It's the same bug as the shared `TargetReevalTimer` in the AI's behaviour-tree service. Per-character state goes on the character, which is why the notify asks the character for its voice library rather than storing one.
+
+`UCLASS(const)` backs this up: it makes the class's properties and functions `const`, so Blueprints can't change the notify's values while the game runs. Its settings stay as I set them in the editor.
+
+**"Only mine": who has a controller** – montages replicate, so my attack animation plays on the server and on every player's machine, and the notify fires on all of them. For `OwnerOnly2D` sounds (grunts, swooshes, rolls), only I should hear them, so the notify checks `Character->IsLocallyControlledByPlayer()`:
+
+```cpp
+bool AChrisCharacter::IsLocallyControlledByPlayer() const
+{
+    return GetController() && GetController()->IsLocalPlayerController();
+}
+```
+
+This works because of **where controllers exist**: only on the server and on the owning player's machine. Other players' machines have no copy of my `PlayerController` at all.
+
+- **My machine** – my hero has a controller, and it's a local player controller → the sound plays.
+- **Another player's machine** – `GetController()` returns `nullptr` for my hero → it stops at `GetController() &&`.
+- **The server** – my controller exists there, but it isn't local; it belongs to my connection → false.
+- **A skeleton on the server** – its `AAIController` *is* local on the server, so plain `IsLocallyControlled()` would say true, but it isn't a **player** controller → false.
+
+**Hearing it in the editor** – the montage editor's preview character has no controller, so the "only mine" check would silence every `OwnerOnly2D` notify there, and I'd be placing swooshes by eye. `bIsPreview` (`World->WorldType == EWorldType::EditorPreview`) lets them play in the preview, so I can scrub the timeline and hear exactly where each sound lands.
+
+**3D modes: everyone, no check** – the montage already plays on every machine, so for a sound everyone should hear, the notify just plays it on each one:
+
+- **`WorldAtLocation`** – `PlayAtLocation` at the mesh's position when the frame is hit. The sound stays at that spot. **Smash** uses this: the sound belongs to the place the ground was hit.
+- **`WorldAttached`** – `PlayAttached` to the **mesh**, not the root, so it can sit on a weapon socket and follows the animation exactly. **Thrust** uses this: with its speed boost, a fixed-point sound would be left behind mid-dash.
+
+**Voices: one montage, three heroes** – each hero blueprint has its own `VoiceLibrary` (Class Defaults → Audio), a sound library holding just that hero's rows. The notify asks the character playing the montage for it, `Character->GetVoiceLibrary()`, and passes it to `Play2D` as the override. Same marker, different character, different voice.
+
+The lookup order is worth spelling out, because it's not "exact tag wins":
+
+```cpp
+Def = OverrideLibrary->FindSound(Tag);      // 1. the hero's library, including its parent walk
+if (!Def) Def = Library->FindSound(Tag);   // 2. the global library, only if the hero had nothing
+```
+
+`FindSound` walks up the tag tree **inside** the hero's library before the global library is ever tried. So if a notify plays `audio.player.grunt.heavy`, Yuri's library has only `audio.player.grunt`, and the global library has the exact `audio.player.grunt.heavy`, then **Yuri's** plays. His library has no exact row, so it walks up to `audio.player.grunt`, finds it, and stops. That's deliberate: one `audio.player.grunt` row in a hero's library means every grunt that hero makes uses their voice. Anything the hero's library doesn't cover at all falls back to the shared global sound. Grunts also share a voice **concurrency**, limited per character, so in a fast combo each grunt replaces the last instead of stacking.
+
+The voice only applies in 2D. `PlayAtLocation` and `PlayAttached` don't take an override library yet, so other players hear 3D sounds from the global library.
+
+**Gameplay cues: "this happened"** – some sounds aren't tied to my animation: being hit, drinking a consumable, a projectile landing. For those, GAS has **gameplay cues**: when a gameplay effect is applied on the server, it can carry a cue tag, and GAS sends that cue to every machine. Cues are cosmetic only; they never change gameplay. Each `UChrisSoundCueNotify` asset picks a tag and a mode, and is placed on a cue:
+
+- **Light hit grunt** – plays off the existing hit-reaction cue.
+- **Heavy hit grunt** – plays off a new cue I added to the heavy damage effects.
+- **Each consumable** – plays its own sound from the effect the item already applies, so no new code was needed.
+- **Projectile impacts** – fired with `ExecuteGameplayCue`, on their own cue tag so they can't clash with the hit cues.
+
+**Instant vs duration** – gameplay effects come in two kinds, and cues tell their handler which happened:
+
+- **Instant** effects, like a hit or a heal, happen once and are gone. Their cue calls **`OnExecute`**.
+- **Duration** effects, like a timed buff, stay on the character for a while. Their cue calls **`OnActive`** when the effect is added, and **`OnRemove`** when it ends.
+
+My cue first only handled `OnExecute`, which is why the healing consumables made a sound and the timed buffs were silent. The fix was `OnActive_Implementation` calling `OnExecute_Implementation`: both mean "play once, at the start", so they share one piece of code. For a sound that should **loop for the whole buff**, I'd start it in `OnActive` and stop it in `OnRemove`. But something has to keep the audio component in between, and that's where cue types matter.
+
+**Static cues are shared too** – `UChrisSoundCueNotify` inherits from `UGameplayCueNotify_Static`: there's **one** object that handles that cue for every target, just like the notify. That's why both functions are `const` member functions: they promise not to change the object's own variables, because that object is shared by everyone. A looping buff sound would need the instanced kind, `AGameplayCueNotify_Actor`, which spawns an actor per target that can hold its own audio component. This is the same rule as the heartbeat: whoever starts a loop has to own the component, and the heartbeat's owner is that character's ability system component, not a shared object.
+
+**Skeletons and the listen server** – cues run on **every** machine, including the server, and skeletons get hit cues too. On the server a skeleton's AI controller counts as local, so `IsLocallyControlled()` alone is **true** there. On a dedicated server that would be harmless (no speakers), but on a **listen server** the host's PC is the server, so the host would hear every hit skeleton's grunt in 2D, as if they'd been hit. `IsPlayerControlled()` rules AI out:
+
+```cpp
+if (!Pawn || !Pawn->IsLocallyControlled() || !Pawn->IsPlayerControlled()) { return false; }
+```
+
+**The impact point** – for `WorldAtLocation`, the cue plays at `Parameters.Location` when the effect provided one: the exact point a projectile hit, like a shield's edge or the ground beside someone. Otherwise it falls back to `MyTarget->GetActorLocation()`, the middle of the target. A cue fired without a location leaves `Parameters.Location` at its default of (0, 0, 0), the centre of the map, so `IsNearlyZero()` spots "no location given". It says "nearly" to allow for tiny floating-point errors. Without that check, those sounds would play from the middle of the arena.
+
+**Links to other sections**
+
+- **Audio subsystem & tag-driven sound library** (above) – the play functions, the voice library override and `FindSound`'s parent walk.
+- **Sound routing over the network** (above) – why "only mine" is a local-controller check, and why 3D sounds need no check at all.
+- **[GAS & combat](../gas-and-combat/)** – the montages, gameplay effects and cues these sounds hang off.
+- **[AI](../ai/)** – the shared-service timer bug, the same mistake a shared notify would make.
+
+#### Why I designed it this way
+
+- **Sounds belong to the animation** – a notify on the frame keeps sound and motion in sync, survives speed changes, and is placed by ear in the editor, not tuned in code.
+- **One dropdown instead of many classes** – the same notify and the same cue cover "only mine" and "everyone near it", so the network decision from the routing section is one choice in the editor.
+- **Voices as data** – a hero's voice is a data asset on their blueprint. Adding a hero means a new voice library, not new montages or new code.
+- **Reuse what GAS already sends** – hits, heals and buffs already have effects, and effects already carry cues to every machine. Hanging sounds off them meant no new networking, and consumable sounds needed no code at all.
+- **Shared objects hold settings only** – notifies and static cues are shared by every character, so they keep only what's the same for everyone and read everything else from the character.
+
 ### Original music
 
 <div class="placeholder">GIF / screenshot: Original music</div>
@@ -265,22 +383,6 @@ I could have sent a `NetMulticast` RPC ("play the death sound") from the server 
 #### What it does
 
 TODO: what you composed, tools and how it is used in game.
-
-#### How it works
-
-TODO
-
-#### Why I designed it this way
-
-TODO: alternatives considered and trade-offs.
-
-### Animation-timed sounds
-
-<div class="placeholder">GIF / screenshot: Animation-timed sounds</div>
-
-#### What it does
-
-TODO: AnimNotify_ChrisSound and ChrisSoundCueNotify.
 
 #### How it works
 

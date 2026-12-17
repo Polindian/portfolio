@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 820" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="How animation-timed sounds work, in eight numbered steps and two notes. Animation notify, a marker on the montage timeline: 1, a Chris Sound marker is placed on a montage with a sound tag, a mode and a use-character-voice option, and GetNotifyName shows the tag on the timeline; 2, montages replicate, so every machine plays the montage, and when it reaches the frame Unreal calls Notify on the one shared object for that marker; 3, by mode, owner-only 2D plays only if IsLocallyControlledByPlayer is true or it is the editor preview, and the world modes have no check and play in 3D; 4, it plays with Play2D and the character's voice library, PlayAtLocation at the mesh's position, or PlayAttached to the mesh, so it follows sockets and dashes. Gameplay cue, an effect saying this happened: 5, on the server, a hit reaction, heavy hit, consumable or projectile impact carries a cue tag and calls ExecuteGameplayCue; 6, every machine gets the cue, handled by UChrisSoundCueNotify, a static cue where one shared object handles every target, so its functions are const; 7, instant effects such as hits and heals call OnExecute, and duration effects such as timed buffs call OnActive, which calls OnExecute; 8, by mode, the 2D mode requires IsLocallyControlled and IsPlayerControlled, and the at-location mode uses the impact point if one is given, otherwise the actor. Whose voice, with one montage and three heroes: the notify asks the character playing the montage for its own voice library, set per hero blueprint, and Play2D searches it first. For audio.player.grunt.heavy: Yuri's library has no row for the exact tag; Yuri's library has a row for the parent audio.player.grunt, so Yuri's plays; the global library is never checked, being used only if the voice library has nothing. The shared-object rule: there is one notify object per marker and one cue object per cue, used by every character on every machine, so they hold settings only; anything per character, like a cooldown, lives on the character, or the cue becomes instanced, which can keep an audio component for a buff that loops until OnRemove.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Animation notify</text>
+<rect x="222" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="244" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Gameplay cue</text>
+<rect x="422" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="444" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Audio subsystem</text>
+<rect x="10" y="38" width="1080" height="196" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">ANIMATION NOTIFY · A MARKER ON THE MONTAGE TIMELINE</text>
+<rect x="28" y="72" width="246" height="150" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Place the marker</text>
+<text x="42" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">"Chris Sound" on a montage</text>
+<text x="42" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">SoundTag, Mode,</text>
+<text x="42" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">bUseCharacterVoice</text>
+<text x="42" y="174" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetNotifyName → shows the tag</text>
+<rect x="294" y="72" width="246" height="150" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">The frame is reached</text>
+<text x="308" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">montages replicate: every</text>
+<text x="308" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">machine plays it, and Unreal</text>
+<text x="308" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">calls Notify on the one</text>
+<text x="308" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">shared object for the marker</text>
+<rect x="560" y="72" width="246" height="150" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Pick by Mode</text>
+<text x="574" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">OwnerOnly2D: only if</text>
+<text x="574" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">IsLocallyControlledByPlayer()</text>
+<text x="574" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">or the editor preview</text>
+<text x="574" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">World modes: no check, 3D</text>
+<rect x="826" y="72" width="246" height="150" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="842" cy="92" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="842" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Play it</text>
+<text x="840" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Play2D(Tag, VoiceLibrary)</text>
+<text x="840" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">PlayAtLocation(mesh position)</text>
+<text x="840" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">PlayAttached(mesh)</text>
+<text x="840" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">follows sockets and dashes</text>
+<path d="M276 147 L290 147" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 147 L556 147" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 147 L822 147" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="258" width="1080" height="196" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="282" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">GAMEPLAY CUE · AN EFFECT SAYS "THIS HAPPENED"</text>
+<rect x="28" y="292" width="246" height="150" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="312" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="316" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="317" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Effect on the server</text>
+<text x="42" y="340" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">hit reaction, heavy hit,</text>
+<text x="42" y="358" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">consumable, projectile impact</text>
+<text x="42" y="376" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">each carries a cue tag</text>
+<text x="42" y="394" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ExecuteGameplayCue</text>
+<rect x="294" y="292" width="246" height="150" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="310" cy="312" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="310" y="316" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="328" y="317" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Every machine gets it</text>
+<text x="308" y="340" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UChrisSoundCueNotify</text>
+<text x="308" y="358" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">_Static: one shared object</text>
+<text x="308" y="376" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">handles every target, so its</text>
+<text x="308" y="394" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">functions are const</text>
+<rect x="560" y="292" width="246" height="150" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="576" cy="312" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="576" y="316" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="594" y="317" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Instant or duration</text>
+<text x="574" y="340" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">instant (hit, heal):</text>
+<text x="574" y="358" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnExecute</text>
+<text x="574" y="376" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">duration (timed buff):</text>
+<text x="574" y="394" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnActive → calls OnExecute</text>
+<rect x="826" y="292" width="246" height="150" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<circle cx="842" cy="312" r="10" fill="none" stroke="#d9822b" stroke-width="1.5"/>
+<text x="842" y="316" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">8</text>
+<text x="860" y="317" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Pick by Mode, play</text>
+<text x="840" y="340" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">2D: IsLocallyControlled()</text>
+<text x="840" y="358" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  &amp;&amp; IsPlayerControlled()</text>
+<text x="840" y="376" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">at location: the impact point</text>
+<text x="840" y="394" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">if given, else the actor</text>
+<path d="M276 367 L290 367" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M542 367 L556 367" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M808 367 L822 367" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="478" width="1080" height="178" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="502" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">WHOSE VOICE · ONE MONTAGE, THREE HEROES</text>
+<text x="28" y="522" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="start">The notify asks the character playing the montage for its own VoiceLibrary (set per hero blueprint), and Play2D searches it first.</text>
+<rect x="28" y="540" width="330" height="96" rx="8" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="44" y="566" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">1  Yuri’s library</text>
+<text x="44" y="590" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">audio.player.grunt.heavy?</text>
+<text x="44" y="614" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">no row</text>
+<path d="M360 588 L380 588" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="385" y="540" width="330" height="96" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="401" y="566" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">2  Yuri’s library</text>
+<text x="401" y="590" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">audio.player.grunt?</text>
+<text x="401" y="614" font-size="12" fill="#d9a441" font-weight="600" text-anchor="start">row found → play Yuri’s</text>
+<path d="M717 588 L737 588" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="742" y="540" width="330" height="96" rx="8" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="758" y="566" font-size="13" fill="#e6e8ee" font-weight="600" text-anchor="start">3  global library</text>
+<text x="758" y="590" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">never checked</text>
+<text x="758" y="614" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">only used if the voice has nothing</text>
+<rect x="10" y="680" width="1080" height="130" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="704" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">THE SHARED-OBJECT RULE</text>
+<text x="28" y="724" font-size="12.5" fill="#e6e8ee" font-weight="400" text-anchor="start">There is one notify object per marker, and one cue object for each cue, used by every character on every machine.</text>
+<text x="28" y="750" font-size="12.5" fill="#e6e8ee" font-weight="400" text-anchor="start">So they hold settings only (tag, mode). Anything per character, like a cooldown, lives on the character, or the cue becomes</text>
+<text x="28" y="774" font-size="12.5" fill="#e6e8ee" font-weight="400" text-anchor="start">instanced (AGameplayCueNotify_Actor), which can keep an audio component for a buff that loops until OnRemove.</text>
+</svg>
