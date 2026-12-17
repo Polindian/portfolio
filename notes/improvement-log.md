@@ -56,6 +56,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Test: reused skeletons still attack (likely bug):** `AChrisCharacter::Respawn` calls `ResetToUnequipped`, which removes `WeaponsEquipped`, and nothing adds it back for a pooled skeleton (see "AI: Reused skeletons may lose their sword").
 - **Skeletons skip the respawn timer:** let `ASkeletonAI` opt out of the `RespawnDelay` timer instead of setting it to 9999.
 - **Simpler SpawnNewGroup:** collect the ready bodies in one pass first, then wake them, then spawn the rest; removes `ClaimedThisPass` (see "AI: One-pass group filling").
+- **Music muffle lifts early (likely bug):** move the respawn `SetMusicDeathEffect(false)` in `DeathTagUpdated` inside the local-player check, and remove the duplicate calls in `AChrisPlayerCharacter::OnDead`/`OnRespawn` (see "Audio: music muffle lifts when anyone respawns").
+- **Audio tidy-ups:** `StopLoopingSound` never destroys loop components; vignette has no 30–35% gap; leftover `[LowHealth]` and `[AI Speed]` warning logs (see "Audio: Part 1 findings").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -576,3 +578,23 @@ SpawnNewSkeletons(SkeletonPerGroup - Ready.Num());   // the rest are new
 ```
 
 Each body is in the pool once, so it can only be collected once: no claimed set needed, and no body is woken until all are chosen, so the dead-tag delay doesn't matter. It also scans the pool once instead of once per skeleton, and only takes a spawn spot for bodies that exist (fixes the wasted-spot finding). Test: same group sizes, no duplicates, no teleporting.
+
+
+## Audio: music muffle lifts when anyone respawns (found 2026-12-17)
+
+**Where:** `AChrisCharacter::DeathTagUpdated`, the `else` (respawn) branch.
+
+**What:** when you die, your music is muffled with `SetMusicDeathEffect(true)`, inside `if (IsLocallyControlledByPlayer())`. The respawn branch calls `SetMusicDeathEffect(false)` **outside** that check. `DeathTagUpdated` runs on every machine for every character, because the dead tag replicates, so when **any** character loses its dead tag, every machine turns its muffle off. Skeletons count: a pooled skeleton being reused removes its dead tag (`Activate` → `RespawnImmediately`). Groups spawn every 6 s and the hero respawn delay is 8 s, so a dead player will usually hear the muffle lift before they respawn.
+
+**Also:** the muffle is set in two places. `AChrisPlayerCharacter::OnDead`/`OnRespawn` already do it inside the local check. But `ForceResetFromDeath` (round end) makes `Respawn` return early before `OnRespawn`, so at round end only the ungated line turns it off. Deleting that line alone would leave the music muffled after a round-end reset.
+
+**Fix:** in `DeathTagUpdated`, move `SetMusicDeathEffect(false)` into the existing `if (IsLocallyControlledByPlayer())` block in the `else` branch (next to `CancelDeathBanner`), which covers both normal respawn and round-end reset. Then delete the `SetMusicDeathEffect` calls from `AChrisPlayerCharacter::OnDead`/`OnRespawn`, so there's one place for on and one for off.
+
+**Test first:** die near a barrack and listen. If the muffle lifts when a skeleton group spawns (or a teammate respawns) before your own respawn, this is the cause. Retest after the fix, including dying just before round end.
+
+## Audio: Part 1 findings (2026-12-17)
+
+- **`StopLoopingSound` doesn't destroy:** its comment says "FadeOut destroys it when it reaches silence", but every loop comes from `SpawnSound2D(…, bAutoDestroy false)`, so after the fade the component stops and stays alive until the map unloads. A few per match (arena music, wind, loading ambience), so harmless, but the comment is wrong. Fix: `Component->bAutoDestroy = true;` before `FadeOut`, so it destroys itself when the fade finishes. Check in engine source that the completed-playback path reads `bAutoDestroy` at that moment.
+- **Vignette has no gap:** the heartbeat starts at 30% and stops at 35%, but the vignette turns off as soon as health is above 30%. Between 30% and 35% you can hear the heartbeat with no red edges. Optional: keep the vignette on while `LowHealthAudio` is playing, or give it the same 35% line.
+- **Leftover warning logs:** `[LowHealth] START` in `HealthUpdated`, `[LowHealth] STOP` in `UChrisAbilitySystemComponent::EndPlay` (runs for every character, every map change), and `[AI Speed]` in `ASkeletonAI::TryScream` (every skeleton, every scream). Delete them, or move them to a `Verbose` log category.
+- **`StopLowHealthLoop` from `DeathTagUpdated` on every machine:** already logged as a tidy-up (harmless).

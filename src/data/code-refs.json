@@ -961,6 +961,11 @@
       "start": 208,
       "end": 229
     },
+    "UChrisAbilitySystemComponent::StopLowHealthLoop": {
+      "path": "Source/AnimationTesting/Private/GAS/ChrisAbilitySystemComponent.cpp",
+      "start": 506,
+      "end": 514
+    },
     "UChrisAbilitySystemComponent::UChrisAbilitySystemComponent": {
       "path": "Source/AnimationTesting/Private/GAS/ChrisAbilitySystemComponent.cpp",
       "start": 22,
@@ -995,6 +1000,51 @@
       "path": "Source/AnimationTesting/Private/GAS/ChrisAttributeSet.cpp",
       "start": 306,
       "end": 314
+    },
+    "UChrisAudioSubsystem::ApplyVolumeSettings": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 94,
+      "end": 114
+    },
+    "UChrisAudioSubsystem::Get": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 79,
+      "end": 92
+    },
+    "UChrisAudioSubsystem::Initialize": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 18,
+      "end": 56
+    },
+    "UChrisAudioSubsystem::Play2D": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 116,
+      "end": 130
+    },
+    "UChrisAudioSubsystem::PlayAtLocation": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 58,
+      "end": 65
+    },
+    "UChrisAudioSubsystem::PlayAttached": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 67,
+      "end": 77
+    },
+    "UChrisAudioSubsystem::PlayLooping2D": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 132,
+      "end": 141
+    },
+    "UChrisAudioSubsystem::PlayLooping2DFadeIn": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 143,
+      "end": 158
+    },
+    "UChrisAudioSubsystem::StopLoopingSound": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 160,
+      "end": 167
     },
     "UChrisGameInstance::CreateSession": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
@@ -1090,6 +1140,11 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 574,
       "end": 587
+    },
+    "UChrisSoundLibrary::FindSound": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisSoundLibrary.cpp",
+      "start": 7,
+      "end": 22
     },
     "UCrosshairWidget::CrosshairTagUpdated": {
       "path": "Source/AnimationTesting/Private/Widgets/CrosshairWidget.cpp",
