@@ -58,6 +58,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Simpler SpawnNewGroup:** collect the ready bodies in one pass first, then wake them, then spawn the rest; removes `ClaimedThisPass` (see "AI: One-pass group filling").
 - **Music muffle lifts early (likely bug):** move the respawn `SetMusicDeathEffect(false)` in `DeathTagUpdated` inside the local-player check, and remove the duplicate calls in `AChrisPlayerCharacter::OnDead`/`OnRespawn` (see "Audio: music muffle lifts when anyone respawns").
 - **Audio tidy-ups:** `StopLoopingSound` never destroys loop components; vignette has no 30–35% gap; leftover `[LowHealth]` and `[AI Speed]` warning logs (see "Audio: Part 1 findings").
+- **Planned feature: level number over heroes' health bars, gold for the match leader** (see "Planned feature: overhead level and leader").
+- **Start hero Level at 1 on every machine:** `InitLevel(1.f)` in a `UCHeroAttributeSet` constructor, so clients never see 0 → 1 (see "Audio: level-up sound and the 0 → 1 copy").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -598,3 +600,30 @@ Each body is in the pool once, so it can only be collected once: no claimed set 
 - **Vignette has no gap:** the heartbeat starts at 30% and stops at 35%, but the vignette turns off as soon as health is above 30%. Between 30% and 35% you can hear the heartbeat with no red edges. Optional: keep the vignette on while `LowHealthAudio` is playing, or give it the same 35% line.
 - **Leftover warning logs:** `[LowHealth] START` in `HealthUpdated`, `[LowHealth] STOP` in `UChrisAbilitySystemComponent::EndPlay` (runs for every character, every map change), and `[AI Speed]` in `ASkeletonAI::TryScream` (every skeleton, every scream). Delete them, or move them to a `Verbose` log category.
 - **`StopLowHealthLoop` from `DeathTagUpdated` on every machine:** already logged as a tidy-up (harmless).
+
+
+## Audio: level-up sound and the 0 → 1 copy (2026-12-17)
+
+**Now:** the server sets `Level` to 1 in `InitializeBaseAttributes`, but each client's copy of `UCHeroAttributeSet` starts at 0 (the default for `FGameplayAttributeData`). The first copy from the server is 0 → 1, so `OnRep_Level` needs `OldValue >= 1.f` to avoid a level-up chime on spawn.
+
+**Change:** give `UCHeroAttributeSet` a constructor that calls `InitLevel(1.f)` (the `ATTRIBUTE_ACCESSORS` macro already makes `InitLevel`). Server and client copies then both start at 1, so the first copy is 1 → 1: `OnRep_Level` still fires (`REPNOTIFY_Always`) but `GetLevel() > OldValue` is false, so no chime. Keep the server's `SetNumericAttributeBase(Level, 1)`, which also covers the "first XP check counts 0 → 1" case its comment mentions. The `OldValue >= 1.f` check can stay as a safety net.
+
+**Test:** join a match, with no chime on spawn. Gain a level, and the chime plays once, only for you. Check the HUD level gauge and the match stats still read 1 at the start.
+
+## Planned feature: overhead level and leader (2026-12-17)
+
+**What:** a level number on each hero's overhead health bar (`UOverheadStatsGauge`), shown in gold on the hero with the most experience in the match.
+
+**Level number:**
+- Add an optional `UTextBlock* LevelText` (`BindWidgetOptional`) to the overhead widget.
+- In `ConfigureWithASC`, only if the component has a `UCHeroAttributeSet` (skeletons use the same gauge, but have no level): set the text from `Level`, and bind `GetGameplayAttributeValueChangeDelegate(Level)` to update it, the same way `ULevelGaugeWidget` does.
+- `Level` already replicates to everyone (`COND_None`), so every client can show every hero's level with no new networking.
+- The overhead bar is hidden for your own hero (`ConfigureOverheadStatusWidget`), so you see other players' levels; yours is on the HUD.
+
+**Gold leader: the server decides, everyone reacts:**
+- `AChrisGameState`: replicated `TObjectPtr<APlayerState> LeaderPlayer` with `OnRep_LeaderPlayer`, which broadcasts an `OnLeaderChanged` delegate.
+- Server: at the top of `UChrisAbilitySystemComponent::ExperienceUpdated` (before the `IsAtMaxLevel` return), ask the game state to recheck. It loops over the players' pawns (like the match-stats snapshot does), finds the highest `Experience`, and sets `LeaderPlayer` if it changed. Also recheck when a player leaves.
+- Each overhead gauge listens to `OnLeaderChanged` and sets its text gold if its character's player state is the leader, white otherwise. It also checks once when it's set up, for players who join late.
+- Why not let each client work it out: they could (`Experience` replicates to everyone), but each gauge would need to hear about every other hero's change. One replicated value means every screen agrees, matching how the rest of the game works.
+
+**Decide first:** ties (gold for everyone tied, nobody, or whoever got there first), and whether the leader also sees gold on their own HUD level.
