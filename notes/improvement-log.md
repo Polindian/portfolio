@@ -61,6 +61,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Planned feature: level number over heroes' health bars, gold for the match leader** (see "Planned feature: overhead level and leader").
 - **Start hero Level at 1 on every machine:** `InitLevel(1.f)` in a `UCHeroAttributeSet` constructor, so clients never see 0 → 1 (see "Audio: level-up sound and the 0 → 1 copy").
 - **Sound notifies and cues: skip the dedicated server in the 3D modes; optional 3D voices** (see "Audio: Part 3 findings").
+- **Menu music fade-out is cut by travel:** fade before travelling, or let the menu track persist across the level change (see "Audio: Part 4 findings").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -634,3 +635,11 @@ Each body is in the pool once, so it can only be collected once: no claimed set 
 
 - **3D modes run on the dedicated server:** `UAnimNotify_ChrisSound::Notify` and `UChrisSoundCueNotify::OnExecute_Implementation` have no `NM_DedicatedServer` check, so `WorldAtLocation`/`WorldAttached` look up and "play" a sound on a server with no speakers. Harmless waste. Return early in the two world cases (not in `OwnerOnly2D`, which already returns there), matching `ASkeletonAI::OnDead`. Keep the montage-editor preview working: it isn't a dedicated server, so it's unaffected.
 - **Optional: voices in 3D.** `PlayAtLocation` and `PlayAttached` take no override library, so a 3D grunt always comes from the global library, never the hero's voice. If other players should hear a hero's own grunt (for example a death grunt at the body), add an `OverrideLibrary` parameter to both (looked up first, like `Play2D`) and pass `Character->GetVoiceLibrary()` from the world modes.
+
+
+## Audio: Part 4 findings (2026-12-17)
+
+- **Menu and pre-match fade-outs are never heard:** `AMainMenuPlayerController::EndPlay` and `ALobbyPlayerController`'s stop call `StopLoopingSound(…, MusicFadeOutTime)` while the level is being torn down. The loop was spawned with `bPersistAcrossLevelTransition` false, so the component is destroyed with the old world, partway through the fade. Options:
+  - **Fade, then travel (simplest):** when the player confirms (e.g. joins a lobby), call a `StopMenuMusic()` that fades over `MusicFadeOutTime`, and start the travel after the fade. It can run alongside a screen fade to black.
+  - **Survive the travel:** spawn the menu track with `bPersistAcrossLevelTransition` true, held by the audio subsystem (it outlives every map), so the new level's controller can fade it out or crossfade into its own track.
+- **Late joiners get no arena music (low priority):** the music starts from `Client_OnCountdownStart`, a one-off Client RPC, while the arena ambience is replicated state on the game state, so only the ambience reaches someone who connects mid-round. Only matters if mid-match joining or reconnecting is ever supported. To fix it properly the track would have to start partway through (seek to the time since the round started, from a replicated round start time), or the drop won't line up.
