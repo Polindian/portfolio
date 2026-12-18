@@ -5,8 +5,8 @@ export const SITE = {
   name: 'Christopher Naglik',
   role: 'Junior Gameplay & Multiplayer Programmer',
   stack: 'Unreal Engine 5 · C++ · GAS · Dedicated Servers',
-  email: 'TODO@example.com',
-  linkedin: 'https://www.linkedin.com/in/TODO',
+  email: 'christopher.naglik@hotmail.com',
+  linkedin: 'https://www.linkedin.com/in/christopher-naglik-446215245/',
   github: 'https://github.com/Polindian',
   steam: '', // fill when the store page is live
   trailerYouTubeId: '', // e.g. 'dQw4w9WgXcQ'
