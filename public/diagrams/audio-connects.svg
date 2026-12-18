@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="How audio connects to the rest of the game. At the centre is the audio subsystem with the sound library, mapping tags to sounds: Play2D, PlayAtLocation, PlayAttached, loops, volume buses and the death muffle. GAS and combat: montage notifies play swooshes and grunts, cues on effects play hits and consumables, health drives the heartbeat and the dead tag drives the death sound. Networking: tags, OnReps and Client RPCs decide which machines run the code, and local checks decide who hears it. Gameplay framework: the countdown and round end start and stop the arena music, the game state runs the arena ambience, and a captured flag plays the flag slam. UI: every menu, shop and banner sound, the settings sliders feeding saved volumes, and a death banner that opens silently. AI: skeleton death and scream in 3D, the same montages so the same grunts, and screams per machine with a distance check. Characters: each hero's voice library, IsLocallyControlledByPlayer, and the low-health loop on their own ability system component.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="400" y="250" width="300" height="140" rx="10" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="550.0" y="290" font-size="16" fill="#e6e8ee" font-weight="700" text-anchor="middle">Audio subsystem</text>
+<text x="550.0" y="314" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">+ sound library (tag → sound)</text>
+<text x="550.0" y="342" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace">Play2D · PlayAtLocation · PlayAttached</text>
+<text x="550.0" y="362" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace">loops · volume buses · death muffle</text>
+<rect x="28" y="40" width="312" height="130" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="44" y="70" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">GAS &amp; combat</text>
+<text x="44" y="98" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">montage notifies: swooshes, grunts</text>
+<text x="44" y="120" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">cues on effects: hits, consumables</text>
+<text x="44" y="142" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">health → heartbeat, dead tag → death</text>
+<path d="M184 170 L430 246" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="394" y="40" width="312" height="130" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="410" y="70" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Networking</text>
+<text x="410" y="98" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">tags, OnReps and Client RPCs decide</text>
+<text x="410" y="120" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">which machines run the code;</text>
+<text x="410" y="142" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">local checks decide who hears it</text>
+<path d="M550 170 L550 246" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="760" y="40" width="312" height="130" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="776" y="70" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Gameplay framework</text>
+<text x="776" y="98" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">countdown and round end → arena music</text>
+<text x="776" y="120" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">game state → arena ambience</text>
+<text x="776" y="142" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">flag captured → flag slam</text>
+<path d="M916 170 L670 246" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="28" y="470" width="312" height="130" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="44" y="500" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">UI</text>
+<text x="44" y="528" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">every menu, shop and banner sound</text>
+<text x="44" y="550" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">settings sliders → saved volumes</text>
+<text x="44" y="572" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">death banner opens silently</text>
+<path d="M184 470 L430 394" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="394" y="470" width="312" height="130" rx="8" fill="#151922" stroke="#e5636b" stroke-opacity="1"/>
+<text x="410" y="500" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">AI</text>
+<text x="410" y="528" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">skeleton death and scream in 3D</text>
+<text x="410" y="550" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">same montages, so same grunts</text>
+<text x="410" y="572" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">screams: per machine, distance check</text>
+<path d="M550 470 L550 394" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="760" y="470" width="312" height="130" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="776" y="500" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Characters</text>
+<text x="776" y="528" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">each hero’s voice library</text>
+<text x="776" y="550" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">IsLocallyControlledByPlayer()</text>
+<text x="776" y="572" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">low-health loop on their own ASC</text>
+<path d="M916 470 L670 394" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+</svg>

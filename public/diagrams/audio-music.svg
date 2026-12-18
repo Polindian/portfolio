@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 950" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="Two parts. First, who owns each loop: the owner starts it, keeps it and stops it. Menu music is owned by AMainMenuPlayerController, started by StartMenuMusic after the intro video and stopped in EndPlay. Pre-match music is owned by ALobbyPlayerController, started in BeginPlay and stopped in EndPlay. The arena music, my own composition, is owned by AChrisPlayerController, started by Client_OnCountdownStart plus 2 seconds and stopped by StopArenaMusic. The arena ambience is owned by AChrisGameState, started by OnRep_ArenaAmbienceActive and stopped when the same bool is turned off. The multiplayer-page wind is owned by UMainMenuWidget, started when that page opens and stopped when you leave it. The loading-screen loop is owned by ULoadingScreenWidget, started when the screen appears and stopped when it goes. Controllers and widgets belong to one level, so their loops die with it; the game state is copied to every player. Second, the arena track and the countdown on a timeline from 0 to 6 seconds. Normally: the countdown runs from 0 to 5 seconds, with FIGHT at 5. Step 1, at 0 seconds, Client_OnCountdownStart calls StopArenaMusic to clear leftovers and sets a 2 second timer with a lambda capturing this. Step 2, at 2 seconds, the timer fires and the lambda calls PlayLooping2DFadeIn for the arena music with no fade. The track's 3 second intro runs from 2 to 5 seconds. Step 3, at 5 seconds, FIGHT, the drop lands as input turns on, at full strength because there is no fade-in. Without ClearTimer, if StopArenaMusic is called during the 2 second wait, because you leave the match or the round is ended: at 0 seconds the countdown starts the timer; at 1.2 seconds StopArenaMusic calls StopLoopingSound, but ArenaMusic is still null so there is nothing to stop; at 2 seconds the timer fires anyway and the track starts after the only stop call has happened, so the track starts after it was stopped and nothing will stop it. With ClearTimer inside StopArenaMusic, that never happens. CreateWeakLambda covers the other case: if the controller is destroyed in those 2 seconds, the lambda is skipped instead of crashing.">
+<defs></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="10" y="10" width="1080" height="346" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="34" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">WHO OWNS EACH LOOP · THE OWNER STARTS IT, KEEPS IT, STOPS IT</text>
+<text x="40" y="62" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">Loop</text>
+<text x="300" y="62" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">Owner</text>
+<text x="560" y="62" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">Starts</text>
+<text x="820" y="62" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">Stops</text>
+<rect x="28" y="76" width="1044" height="38" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="100" font-size="12.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Menu music</text>
+<text x="300" y="100" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AMainMenuPlayerController</text>
+<text x="560" y="100" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">StartMenuMusic (after the intro)</text>
+<text x="820" y="100" font-size="11.5" fill="#e9c46a" font-weight="400" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">EndPlay</text>
+<rect x="28" y="118" width="1044" height="38" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="142" font-size="12.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Pre-match music</text>
+<text x="300" y="142" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ALobbyPlayerController</text>
+<text x="560" y="142" font-size="11.5" fill="#e9c46a" font-weight="400" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">BeginPlay</text>
+<text x="820" y="142" font-size="11.5" fill="#e9c46a" font-weight="400" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">EndPlay</text>
+<rect x="28" y="160" width="1044" height="38" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="184" font-size="12.5" fill="#d9a441" font-weight="600" text-anchor="start">Arena music (mine)</text>
+<text x="300" y="184" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AChrisPlayerController</text>
+<text x="560" y="184" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Client_OnCountdownStart + 2 s</text>
+<text x="820" y="184" font-size="11.5" fill="#e9c46a" font-weight="400" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">StopArenaMusic</text>
+<rect x="28" y="202" width="1044" height="38" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="226" font-size="12.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Arena ambience</text>
+<text x="300" y="226" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">AChrisGameState</text>
+<text x="560" y="226" font-size="11.5" fill="#e9c46a" font-weight="400" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnRep_ArenaAmbienceActive</text>
+<text x="820" y="226" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">same bool turned off</text>
+<rect x="28" y="244" width="1044" height="38" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="268" font-size="12.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Multiplayer-page wind</text>
+<text x="300" y="268" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UMainMenuWidget</text>
+<text x="560" y="268" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">opening that page</text>
+<text x="820" y="268" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">leaving it</text>
+<rect x="28" y="286" width="1044" height="38" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="310" font-size="12.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Loading-screen loop</text>
+<text x="300" y="310" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ULoadingScreenWidget</text>
+<text x="560" y="310" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the screen appearing</text>
+<text x="820" y="310" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the screen going</text>
+<text x="1072" y="342" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="end">controllers and widgets belong to one level, so their loops die with it; the game state is copied to every player</text>
+<rect x="10" y="372" width="1080" height="568" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="396" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">THE ARENA TRACK AND THE COUNTDOWN · AChrisPlayerController</text>
+<text x="28" y="479" font-size="12" fill="#9aa3b2" font-weight="600" text-anchor="start">Normal</text>
+<line x1="90" y1="474" x2="1050.0" y2="474" stroke="#2c3340" stroke-width="2"/>
+<line x1="90" y1="469" x2="90" y2="479" stroke="#9aa3b2"/>
+<text x="90" y="496" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">0 s</text>
+<line x1="240" y1="469" x2="240" y2="479" stroke="#9aa3b2"/>
+<text x="240" y="496" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">1 s</text>
+<line x1="390" y1="469" x2="390" y2="479" stroke="#9aa3b2"/>
+<text x="390" y="496" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">2 s</text>
+<line x1="540" y1="469" x2="540" y2="479" stroke="#9aa3b2"/>
+<text x="540" y="496" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">3 s</text>
+<line x1="690" y1="469" x2="690" y2="479" stroke="#9aa3b2"/>
+<text x="690" y="496" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">4 s</text>
+<line x1="840" y1="469" x2="840" y2="479" stroke="#9aa3b2"/>
+<text x="840" y="496" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">5 s</text>
+<line x1="990" y1="469" x2="990" y2="479" stroke="#9aa3b2"/>
+<text x="990" y="496" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">6 s</text>
+<rect x="90" y="428" width="750" height="26" rx="4" fill="rgba(90,160,255,0.12)" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="465.0" y="445" font-size="11.5" fill="#5fa8ff" font-weight="600" text-anchor="middle">countdown: 5 … 4 … 3 … 2 … 1</text>
+<rect x="390" y="506" width="450" height="26" rx="4" fill="rgba(230,180,80,0.15)" stroke="#d9a441" stroke-opacity="1"/>
+<text x="615.0" y="523" font-size="11.5" fill="#d9a441" font-weight="600" text-anchor="middle">track intro: 3 s</text>
+<rect x="840" y="506" width="210.0" height="26" rx="4" fill="rgba(240,90,90,0.18)" stroke="#e5636b" stroke-opacity="1"/>
+<text x="945.0" y="523" font-size="11.5" fill="#e5636b" font-weight="700" text-anchor="middle">the drop</text>
+<text x="840" y="418" font-size="13" fill="#e5636b" font-weight="800" text-anchor="middle">FIGHT</text>
+<circle cx="90" cy="474" r="6" fill="#d9a441"/>
+<text x="40" y="562" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">1 Client_OnCountdownStart: StopArenaMusic() clears leftovers, SetTimer(2 s, [this] lambda)</text>
+<circle cx="390" cy="474" r="6" fill="#d9a441"/>
+<text x="40" y="584" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">2 the timer fires: the lambda calls PlayLooping2DFadeIn(Audio_Music_Arena, 0 s fade)</text>
+<circle cx="840" cy="474" r="6" fill="#d9a441"/>
+<text x="40" y="606" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">3 FIGHT: the drop lands as input turns on. No fade-in, so it hits at full strength</text>
+<text x="28" y="737" font-size="12" fill="#9aa3b2" font-weight="600" text-anchor="start">Without</text>
+<line x1="90" y1="732" x2="1050.0" y2="732" stroke="#2c3340" stroke-width="2"/>
+<line x1="90" y1="727" x2="90" y2="737" stroke="#9aa3b2"/>
+<text x="90" y="754" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">0 s</text>
+<line x1="240" y1="727" x2="240" y2="737" stroke="#9aa3b2"/>
+<text x="240" y="754" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">1 s</text>
+<line x1="390" y1="727" x2="390" y2="737" stroke="#9aa3b2"/>
+<text x="390" y="754" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">2 s</text>
+<line x1="540" y1="727" x2="540" y2="737" stroke="#9aa3b2"/>
+<text x="540" y="754" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">3 s</text>
+<line x1="690" y1="727" x2="690" y2="737" stroke="#9aa3b2"/>
+<text x="690" y="754" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">4 s</text>
+<line x1="840" y1="727" x2="840" y2="737" stroke="#9aa3b2"/>
+<text x="840" y="754" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">5 s</text>
+<line x1="990" y1="727" x2="990" y2="737" stroke="#9aa3b2"/>
+<text x="990" y="754" font-size="10.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">6 s</text>
+<text x="28" y="684" font-size="12" fill="#d9822b" font-weight="700" text-anchor="start">WITHOUT ClearTimer · StopArenaMusic is called during the 2 s wait (you leave the match, or the round is ended)</text>
+<circle cx="90" cy="732" r="6" fill="#d9a441"/>
+<circle cx="270.0" cy="732" r="6" fill="#d9822b"/>
+<circle cx="390" cy="732" r="6" fill="#e5636b"/>
+<rect x="390" y="764" width="660.0" height="26" rx="4" fill="rgba(240,90,90,0.18)" stroke="#e5636b" stroke-opacity="1"/>
+<text x="720.0" y="781" font-size="11.5" fill="#e5636b" font-weight="600" text-anchor="middle">the track starts after it was “stopped”, and nothing will stop it</text>
+<text x="40" y="818" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">0 s: the countdown starts the 2 s timer</text>
+<text x="40" y="840" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">1.2 s: StopArenaMusic → StopLoopingSound(ArenaMusic) → ArenaMusic is still null: nothing to stop</text>
+<text x="40" y="862" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">2 s: the timer fires anyway → the track starts → ArenaMusic is set after the only stop call has already happened</text>
+<text x="40" y="892" font-size="12.5" fill="#6cc070" font-weight="700" text-anchor="start">With ClearTimer(ArenaMusicStartTimerHandle) inside StopArenaMusic, the 2 s step never happens.</text>
+<text x="40" y="916" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">CreateWeakLambda covers the other case: if the controller itself is destroyed in those 2 s, the lambda is skipped instead of crashing.</text>
+</svg>

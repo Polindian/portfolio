@@ -62,6 +62,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Start hero Level at 1 on every machine:** `InitLevel(1.f)` in a `UCHeroAttributeSet` constructor, so clients never see 0 → 1 (see "Audio: level-up sound and the 0 → 1 copy").
 - **Sound notifies and cues: skip the dedicated server in the 3D modes; optional 3D voices** (see "Audio: Part 3 findings").
 - **Menu music fade-out is cut by travel:** fade before travelling, or let the menu track persist across the level change (see "Audio: Part 4 findings").
+- **Check volumes survive a level change:** set Music to 20%, travel menu → lobby → arena, confirm it stays at 20% (see "Audio: volumes after travel").
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -643,3 +644,8 @@ Each body is in the pool once, so it can only be collected once: no claimed set 
   - **Fade, then travel (simplest):** when the player confirms (e.g. joins a lobby), call a `StopMenuMusic()` that fades over `MusicFadeOutTime`, and start the travel after the fade. It can run alongside a screen fade to black.
   - **Survive the travel:** spawn the menu track with `bPersistAcrossLevelTransition` true, held by the audio subsystem (it outlives every map), so the new level's controller can fade it out or crossfade into its own track.
 - **Late joiners get no arena music (low priority):** the music starts from `Client_OnCountdownStart`, a one-off Client RPC, while the arena ambience is replicated state on the game state, so only the ambience reaches someone who connects mid-round. Only matters if mid-match joining or reconnecting is ever supported. To fix it properly the track would have to start partway through (seek to the time since the round started, from a replicated round start time), or the drop won't line up.
+
+
+## Audio: volumes after travel (2026-12-18)
+
+Commit 2acb29a ("Fixed menu sounds ignoring volume sliders") lists "Reapplied saved volumes after each map load", but at v0.9.0 `ApplyVolumeSettings` is only called from `UChrisAudioSubsystem::Initialize` and the slider handlers; that commit's only code change was whitespace. If the global bus mix values survive travel (likely, as they belong to the audio device, not the world), nothing is needed. **Test:** set Music to 20%, go menu → lobby → arena, and listen. If it resets, call `ApplyVolumeSettings` from `UChrisGameInstance::HandlePostLoadMap` (already bound to `PostLoadMapWithWorld`).

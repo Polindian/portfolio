@@ -1,17 +1,20 @@
 ---
 title: "Audio"
-summary: "Original music plus a sound system that decides who hears each sound over the network, and whether it plays in 2D or 3D."
+summary: "One audio subsystem playing every sound by gameplay tag, each sound reaching only the players who should hear it, and my own 5-minute orchestral arena track timed to the round."
 order: 7
-tags: ["Audio subsystem", "Gameplay Tags", "Anim Notifies", "Original music"]
+tags: ["Audio subsystem", "Gameplay Tags", "Anim Notifies", "Gameplay Cues", "Original music"]
 glance:
-  - "TODO: e.g. One routing rule per sound: owner only, team, or everyone"
-  - "TODO: e.g. Sounds are looked up by gameplay tag, not hard-coded assets"
-  - "TODO: e.g. All music composed by me"
+  - "Every sound is a gameplay tag; the file, volume, range and voice limits live in one data asset"
+  - "Each sound reaches the right players from what the game already replicates, with one check and no extra network traffic"
+  - "My own orchestral arena track, written to the round's length, with its drop landing on FIGHT"
 keyFiles:
-  - { path: "Audio/ChrisAudioSubsystem.cpp", note: "Central audio subsystem" }
-  - { path: "Audio/ChrisSoundLibrary.cpp", note: "Tag \u2192 sound lookup" }
-  - { path: "Audio/AnimNotify_ChrisSound.cpp", note: "Sounds from animations" }
-  - { path: "Audio/ChrisGameUserSettings.cpp", note: "Volume settings" }
+  - { path: "Audio/ChrisAudioSubsystem.cpp", note: "Play functions, loops, volume, muffle" }
+  - { path: "Audio/ChrisSoundLibrary.cpp", note: "Tag \u2192 sound, parent fallback" }
+  - { path: "Audio/AnimNotify_ChrisSound.cpp", note: "Sounds on animation frames" }
+  - { path: "Audio/ChrisSoundCueNotify.cpp", note: "Sounds on gameplay cues" }
+  - { path: "GAS/ChrisAbilitySystemComponent.cpp", note: "Low-health heartbeat" }
+  - { path: "Player/ChrisPlayerController.cpp", note: "Arena music timing" }
+  - { path: "Audio/ChrisGameUserSettings.cpp", note: "Saved volumes" }
 status: draft
 ---
 
@@ -351,7 +354,7 @@ The voice only applies in 2D. `PlayAtLocation` and `PlayAttached` don't take an 
 
 My cue first only handled `OnExecute`, which is why the healing consumables made a sound and the timed buffs were silent. The fix was `OnActive_Implementation` calling `OnExecute_Implementation`: both mean "play once, at the start", so they share one piece of code. For a sound that should **loop for the whole buff**, I'd start it in `OnActive` and stop it in `OnRemove`. But something has to keep the audio component in between, and that's where cue types matter.
 
-**Static cues are shared too** – `UChrisSoundCueNotify` inherits from `UGameplayCueNotify_Static`: there's **one** object that handles that cue for every target, just like the notify. That's why both functions are `const` member functions: they promise not to change the object's own variables, because that object is shared by everyone. A looping buff sound would need the instanced kind, `AGameplayCueNotify_Actor`, which spawns an actor per target that can hold its own audio component. This is the same rule as the heartbeat: whoever starts a loop has to own the component, and the heartbeat's owner is that character's ability system component, not a shared object.
+**Static cues are shared too** – `UChrisSoundCueNotify` inherits from `UGameplayCueNotify_Static`: there's **one** object that handles that cue for every target, just like the notify. That's why both functions are `const` member functions: they promise not to change the object's own variables, because that object is shared by everyone. A looping buff sound would need the instanced kind, `AGameplayCueNotify_Actor`, which spawns an actor per target that can hold its own audio component. My stun field already works this way: its cue is an actor notify with an opening, a looping middle and a closing sound, and the loop fades out over 0.4 seconds when the cue is removed. Its smash cue is static, so it uses only local variables. This is the same rule as the heartbeat: whoever starts a loop has to own the component, and the heartbeat's owner is that character's ability system component, not a shared object.
 
 **Skeletons and the listen server** – cues run on **every** machine, including the server, and skeletons get hit cues too. On the server a skeleton's AI controller counts as local, so `IsLocallyControlled()` alone is **true** there. On a dedicated server that would be harmless (no speakers), but on a **listen server** the host's PC is the server, so the host would hear every hit skeleton's grunt in 2D, as if they'd been hit. `IsPlayerControlled()` rules AI out:
 
@@ -376,61 +379,302 @@ if (!Pawn || !Pawn->IsLocallyControlled() || !Pawn->IsPlayerControlled()) { retu
 - **Reuse what GAS already sends** – hits, heals and buffs already have effects, and effects already carry cues to every machine. Hanging sounds off them meant no new networking, and consumable sounds needed no code at all.
 - **Shared objects hold settings only** – notifies and static cues are shared by every character, so they keep only what's the same for everyone and read everything else from the character.
 
-### Original music
+### Music & ambience
 
-<div class="placeholder">GIF / screenshot: Original music</div>
+<figure class="diagram">
+  <a href="../../diagrams/audio-music.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/audio-music.svg" alt="Two parts. First, who owns each loop: the owner starts it, keeps it and stops it. Menu music is owned by AMainMenuPlayerController, started by StartMenuMusic after the intro video and stopped in EndPlay. Pre-match music is owned by ALobbyPlayerController, started in BeginPlay and stopped in EndPlay. The arena music, my own composition, is owned by AChrisPlayerController, started by Client_OnCountdownStart plus 2 seconds and stopped by StopArenaMusic. The arena ambience is owned by AChrisGameState, started by OnRep_ArenaAmbienceActive and stopped when the same bool is turned off. The multiplayer-page wind is owned by UMainMenuWidget, started when that page opens and stopped when you leave it. The loading-screen loop is owned by ULoadingScreenWidget, started when the screen appears and stopped when it goes. Controllers and widgets belong to one level, so their loops die with it; the game state is copied to every player. Second, the arena track and the countdown on a timeline from 0 to 6 seconds. Normally: the countdown runs from 0 to 5 seconds, with FIGHT at 5. Step 1, at 0 seconds, Client_OnCountdownStart calls StopArenaMusic to clear leftovers and sets a 2 second timer with a lambda capturing this. Step 2, at 2 seconds, the timer fires and the lambda calls PlayLooping2DFadeIn for the arena music with no fade. The track's 3 second intro runs from 2 to 5 seconds. Step 3, at 5 seconds, FIGHT, the drop lands as input turns on, at full strength because there is no fade-in. Without ClearTimer, if StopArenaMusic is called during the 2 second wait, because you leave the match or the round is ended: at 0 seconds the countdown starts the timer; at 1.2 seconds StopArenaMusic calls StopLoopingSound, but ArenaMusic is still null so there is nothing to stop; at 2 seconds the timer fires anyway and the track starts after the only stop call has happened, so the track starts after it was stopped and nothing will stop it. With ClearTimer inside StopArenaMusic, that never happens. CreateWeakLambda covers the other case: if the controller is destroyed in those 2 seconds, the lambda is skipped instead of crashing." /></a>
+  <figcaption>Every long loop has one owner that starts it, keeps it and stops it. The arena track is timed so its drop lands on FIGHT.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: what you composed, tools and how it is used in game.
+Each part of the game has its own sound bed: menu music, pre-match music in the lobby, wind on the multiplayer page, a loop under the loading screen, arena ambience from the shop phase onwards, and the arena track during each round.
+
+The arena track is **my own composition**: a 5-minute orchestral piece I wrote in Cakewalk Sonar over about six days, using around 50 orchestral instruments and over 20 sound effects. The round is 5 minutes long to match it. The track starts 2 seconds into the 5-second countdown, so its 3-second intro ends with **the drop landing exactly on FIGHT**, as input turns on.
+
+#### The short version
+
+A loop never ends by itself, so each one needs an **owner**: the object that starts it, keeps the audio component in a member, and stops it. I give each loop to whatever object lives exactly as long as the loop should:
+
+- **A level's music** – that level's player controller (`MenuMusic`, `PreMatchMusic`, `ArenaMusic`).
+- **Something every player should share** – the game state, through a replicated bool (arena ambience).
+- **A screen's loop** – that widget (the multiplayer-page wind, the loading screen).
+
+#### Step by step
+
+| # | Loop | Started by | Stopped by |
+|---|---|---|---|
+| 1 | Menu music | [`StartMenuMusic`](code:AMainMenuPlayerController::StartMenuMusic), called by the menu widget once the intro video ends | `EndPlay` on the menu controller |
+| 2 | Pre-match music | `BeginPlay` on `ALobbyPlayerController` | `EndPlay` |
+| 3 | Arena music | `Client_OnCountdownStart` → 2 s timer → `PlayLooping2DFadeIn(…, 0 s)` | [`StopArenaMusic`](code:AChrisPlayerController::StopArenaMusic): round end, leaving the match, the next countdown |
+| 4 | Arena ambience | [`SetArenaAmbienceActive`](code:AChrisGameState::SetArenaAmbienceActive)`(true)` on the server → replicated bool → `OnRep` → [`ApplyArenaAmbienceState`](code:AChrisGameState::ApplyArenaAmbienceState) | the same bool set to false |
+| 5 | Wind, loading loop | The widget when its page or screen appears (with a fade-in) | The widget when it goes |
 
 #### How it works
 
-TODO
+**The owner keeps the component** – every one of these uses `PlayLooping2DFadeIn`, which returns the audio component, and `StopLoopingSound`, which fades it out and sets the owner's pointer back to `nullptr` (see the sound library section). Each owner guards its start with "is mine already playing?", so a second call can't start a second copy on top. For example, `StartMenuMusic` begins with `if (MenuMusic) { return; }`.
+
+**Why a level's music belongs to its player controller** – the main menu, lobby and arena each use their own player controller class, and a controller lives exactly as long as its level. So "menu music plays in the menu" needs no extra rules: the menu's controller starts it, and travelling to the lobby destroys that controller and its `EndPlay` stops the track. Music can't leak into the wrong level, because its owner doesn't exist there. Menu music starts from the widget **after the intro video**, so the two never overlap.
+
+There's one catch I found while writing this up. `EndPlay` asks for a fade-out, but the old level is destroyed straight after, and the music wasn't set to survive a level change, so the fade is cut off. It's logged: fade out first and then travel, or let the menu track survive the travel and fade it from the next level.
+
+**The arena track and the countdown, step by step** – this is the trickiest code in the audio system, because it waits.
+
+```cpp
+void AChrisPlayerController::Client_OnCountdownStart_Implementation(int32 Seconds)
+{
+    ...
+    StopArenaMusic();                                       // a: clear anything left over
+
+    GetWorldTimerManager().SetTimer(ArenaMusicStartTimerHandle,      // b: start it in 2 s
+        FTimerDelegate::CreateWeakLambda(this, [this]()
+        {
+            if (UChrisAudioSubsystem* Audio = UChrisAudioSubsystem::Get(this))
+            {
+                ArenaMusic = Audio->PlayLooping2DFadeIn(ChrisGameplayTags::Audio_Music_Arena, 0.f);
+            }
+        }),
+        ArenaMusicStartDelay, false);                       // 2 s, play once (no repeat)
+}
+
+void AChrisPlayerController::StopArenaMusic()
+{
+    GetWorldTimerManager().ClearTimer(ArenaMusicStartTimerHandle);   // c: cancel a start that hasn't happened
+    UChrisAudioSubsystem::StopLoopingSound(ArenaMusic, ArenaMusicFadeOutTime);
+}
+```
+
+The server tells each player "the countdown has started" with a **Client RPC**, so this runs on each player's own machine (see Sound routing). Then:
+
+- **a. Stop first** – each round's countdown starts by clearing anything left from the last round: last round's track if it's still fading out, or a start timer still waiting. Whatever happened before, there can never be two arena tracks at once.
+- **b. Wait 2 seconds, then start it** – a **timer** calls a function later without stopping the game. `SetTimer` takes a handle (so it can be cancelled), what to call, the delay (`ArenaMusicStartDelay`, 2 s, editable in the Blueprint so I can nudge the timing between tests) and `false` for "don't repeat".
+- **What it calls: a lambda** – a **lambda** is a small function written right where it's needed, with no name (Phase 4 of my roadmap). This one runs 2 seconds **after** `Client_OnCountdownStart` has finished. By then its local variables are gone, so anything the lambda needs has to be **captured**: copied into it when it's made. `[this]` captures the controller's own pointer, which is how the lambda can still reach `ArenaMusic` and pass `this` to `Get`.
+- **Why `CreateWeakLambda(this, …)`** – a plain lambda would hold `this` blindly. If the controller is destroyed in those 2 seconds (the player leaves and the level unloads), the timer would call the lambda on a deleted object and crash. `CreateWeakLambda` ties the lambda to `this` **weakly**: when the timer fires, it first checks the controller still exists, and skips the lambda if not. It's the same idea as the `TWeakObjectPtr` in the barrack's sword timer (Phase 3, memory).
+- **No fade-in** – the fade-in time is `0.f` on purpose. The track was written to hit hard, and a swell would blunt the drop. It starts at full volume, 3 seconds before FIGHT, and the drop lands as the countdown ends.
+- **c. Why stopping also clears the timer** – this covers the gap between "the countdown started" and "the track started". Say `StopArenaMusic` is called 1.2 seconds in, because I left the match or the round was ended. `StopLoopingSound(ArenaMusic)` finds `ArenaMusic` is still `nullptr`, because the track hasn't started, so it stops nothing. At 2 seconds the timer fires anyway and **starts** the track, after the only stop call has already happened, and nothing will stop it. `ClearTimer` cancels the waiting start, so a stop really means stop, whether the track has started yet or not.
+
+**Looping is set on the asset** – `PlayLooping2DFadeIn` doesn't make anything loop. Looping is a tickbox on the sound asset itself. The menu and pre-match tracks have it ticked. The arena track doesn't, so if a round runs its full 5 minutes the song simply ends with it. If the round ends early, which is usually the case, `StopArenaMusic` fades it out over 2 seconds, and nothing restarts it until the next countdown.
+
+**Ambience: shared state, not a message** – the arena ambience is turned on and off by the game mode on the server, through a replicated bool on the game state:
+
+- **Server** – `SetArenaAmbienceActive` returns early if nothing changed, sets the bool, and calls `ApplyArenaAmbienceState` itself. OnRep never fires on the server, and a listen-server host needs to hear it.
+- **Clients** – `OnRep_ArenaAmbienceActive` calls the same `ApplyArenaAmbienceState`, which returns on a dedicated server, then starts the loop if it isn't playing, or stops it.
+
+Because it's **state** (a fact the server keeps sending), a player who joined late would still get the ambience. The arena music is a **one-off message** (a Client RPC at the countdown), so a late joiner would miss it. That's fine today, because matches are filled from the lobby and nobody joins mid-round. Making the music late-join-safe would mean starting the track partway through, at the time since the round began, so the drop still lines up.
+
+**Links to other sections**
+
+- **Audio subsystem & tag-driven sound library** (above) – `PlayLooping2DFadeIn`, `StopLoopingSound` and why the owner keeps the component.
+- **Sound routing over the network** (above) – Client RPCs vs replicated state.
+- **Settings & volume** (below) – the Music bus that every track goes through, and the death muffle on the music.
+- **[Gameplay framework](../gameplay-framework/)** – the countdown, round start and round end that drive the arena music.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Owners that match lifetimes** – music given to the object that lives exactly as long as it should never leaks into the wrong level, and needs no "which screen am I on?" logic.
+- **Music written for the round** – composing the track to the round's length and timing it to the countdown makes FIGHT land with the music, instead of music just playing behind the game.
+- **Tuning without re-editing audio** – the start delay is a Blueprint value, so lining up the drop took test runs, not re-exporting the track.
+- **Every wait can be cancelled** – a delayed start is cleared by the same function that stops the music, so a stop always means stop.
 
 ### Settings & volume
 
-<div class="placeholder">GIF / screenshot: Settings & volume</div>
+<figure class="diagram">
+  <a href="../../diagrams/audio-mix.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/audio-mix.svg" alt="How volume settings and the death muffle work, in ten numbered steps. A slider, from drag to next launch: 1, dragging the music slider calls HandleMusicVolumeChanged, which calls SetMusicVolume, clamped from 0 to 1, then PlayVolumeTick, at most once per tick interval; 2, ApplyVolumeSettings runs the ApplyBus lambda, which captures World by reference and calls SetGlobalBusMixValue with the bus, the volume and a 0.1 second fade, so you hear it straight away; 3, when the panel closes, ApplySettings saves the Config properties to GameUserSettings.ini in the Saved folder; 4, on the next launch, a line in DefaultEngine.ini makes the engine create UChrisGameUserSettings and read the ini back, then the subsystem's Initialize calls ApplyVolumeSettings. How one number reaches every sound: 5, three control buses, CB_Master, CB_Music and CB_SFX, each one number from 0 to 1, a volume knob that sounds are plugged into; 6, sound classes, SC_Master over SC_Music, SC_Ambience and SC_SFX, which has UI, Player and World, and each class lists its own buses because modulation ignores the class tree; 7, every sound has a sound class, so it follows that class's buses, including sounds that start after the slider moved. The death muffle, only on the music submix: 8, when you die, SetMusicDeathEffect true swaps SM_Music's effect chain to SFX_DeathFilter, a low-pass filter, faded in over 1.5 seconds; 9, when you respawn, SetMusicDeathEffect false swaps to SFX_OpenFilter, a chain that changes nothing, over 1.5 seconds, never clearing the override, which fades to silence first; 10, effects are untouched, because only music is mixed through SM_Music, so hits, kills and flags stay clear and you still hear the fight while dead. A submix is a channel sounds are mixed through before the speakers, and an effect chain is the effects applied to everything in that channel. Volume is a bus, how loud; the muffle is a submix effect, how it sounds; neither touches a single sound." /></a>
+  <figcaption>Three sliders become three bus values, saved between launches. The death muffle is an effect on the music's channel only.</figcaption>
+</figure>
 
 #### What it does
 
-TODO: ChrisGameUserSettings and volume sliders.
+The settings menu has **Master**, **Music** and **SFX** volume sliders. Moving one changes the game's sound straight away, with a soft tick so you can hear the level you're picking, and the values are still there the next time the game launches. When you die, the music goes muffled and hollow while every sound effect stays clear. When you respawn, it smoothly comes back.
+
+#### The short version
+
+- **Saved settings** – `UChrisGameUserSettings` holds the three volumes as `Config` properties, which Unreal saves to and loads from `GameUserSettings.ini` for me.
+- **Control buses** – each slider sets one **control bus**, a volume knob that sounds are plugged into in the editor through their **sound class**. One number changes every connected sound, including ones that haven't started yet.
+- **The death muffle** – all music is mixed through its own **submix**. Dying swaps that submix's effects to a low-pass filter; respawning swaps them to a filter that changes nothing.
+
+#### Step by step
+
+| # | Step | Calls, in order | Where |
+|---|---|---|---|
+| 1 | Drag a slider | [`HandleMusicVolumeChanged`](code:USettingsWidget::HandleMusicVolumeChanged) → `SetMusicVolume` (clamped 0–1) → [`PlayVolumeTick`](code:USettingsWidget::PlayVolumeTick) | Settings widget |
+| 2 | Hear it now | [`ApplyVolumeSettings`](code:UChrisAudioSubsystem::ApplyVolumeSettings) → `ApplyBus` lambda → `SetGlobalBusMixValue(World, Bus, Volume, 0.1 s)` | Subsystem |
+| 3 | Save | Closing the panel → `ApplySettings(false)` → `GameUserSettings.ini` | Settings |
+| 4 | Next launch | The engine creates [`UChrisGameUserSettings`](code:UChrisGameUserSettings::GetChrisSettings), loads the `.ini` → `Initialize` → `ApplyVolumeSettings` | Engine, subsystem |
+| 5–7 | Reach every sound | Bus → each sound class lists its buses → every sound has a class | Editor assets |
+| 8 | Die | [`SetMusicDeathEffect`](code:UChrisAudioSubsystem::SetMusicDeathEffect)`(true)` → `SetSubmixEffectChainOverride(SM_Music, DeathEffectChain, 1.5 s)` | Subsystem |
+| 9 | Respawn | `SetMusicDeathEffect(false)` → the override set to `OpenEffectChain` | Subsystem |
 
 #### How it works
 
-TODO
+**Buses, not sounds** – I never change the volume of a playing sound. In the editor I built:
+
+- **Sound classes** – a tree of categories: `SC_Master` at the top, then `SC_Music`, `SC_Ambience` and `SC_SFX`, which splits into UI, Player and World. Every sound asset is given a class.
+- **Three control buses** – `CB_Master`, `CB_Music` and `CB_SFX`. Each holds one number from 0 to 1.
+- **Links between them** – each sound class lists the buses it listens to. They have to be listed on **every** class, because Unreal's modulation system doesn't pass buses down the class tree, so a child class wouldn't inherit its parent's bus.
+
+So when the Music slider moves, one line sets `CB_Music`, and every music sound plugged into it follows: the track playing now, and any that starts later. The alternative, looping over every playing sound and changing each one, would need a list of everything playing, would miss sounds that start a moment later, and would have to be repeated whenever a new sound starts.
+
+**`ApplyVolumeSettings` and its lambda, line by line:**
+
+```cpp
+void UChrisAudioSubsystem::ApplyVolumeSettings()
+{
+    const UChrisGameUserSettings* Settings = UChrisGameUserSettings::GetChrisSettings();
+    if (!Settings) { return; }
+    UWorld* World = GetWorld();
+    if (!World) { return; }
+
+    // 0.1s fade rather than instant: stepping a bus value clicks audibly while a slider is being dragged
+    auto ApplyBus = [&](USoundControlBus* Bus, float Volume)
+    {
+        if (Bus)
+        {
+            UAudioModulationStatics::SetGlobalBusMixValue(World, Bus, Volume, 0.1f);
+        }
+    };
+
+    ApplyBus(MasterBus, Settings->GetMasterVolume());
+    ApplyBus(MusicBus,  Settings->GetMusicVolume());
+    ApplyBus(SFXBus,    Settings->GetSFXVolume());
+}
+```
+
+- **The two early returns** – no saved settings or no world means there's nothing to apply yet, so it stops instead of crashing.
+- **`auto ApplyBus = [&](…) { … };`** – this makes a lambda (a small unnamed function, Phase 4) and stores it in a local variable called `ApplyBus`. `auto` lets the compiler write the lambda's type, which has no name you could type.
+- **The parameters `(USoundControlBus* Bus, float Volume)`** – what changes on each call: which bus, and what volume.
+- **The capture `[&]`** – a lambda can only use variables from the code around it if it **captures** them. `[&]` means "use any of them **by reference**": the real variables, not copies. The one it needs is **`World`**, which is used inside the lambda but isn't one of its parameters. `MasterBus` and the other buses aren't captured: each call passes one in as `Bus`. By reference is safe here because the lambda is used straight away, inside this function, while `World` still exists. That's the opposite of the arena music's timer lambda, which runs later and so has to capture `this` and check it weakly.
+- **`if (Bus)`** – a bus not set in Project Settings is skipped, so one missing asset can't crash the game.
+- **`SetGlobalBusMixValue(World, Bus, Volume, 0.1f)`** – sets the bus to the new value, gliding there over 0.1 seconds. Jumping instantly makes a small audible click, and dragging a slider makes dozens of jumps a second.
+- **Why a lambda at all** – the same four lines would otherwise be written three times. As a lambda, the null check and the 0.1-second fade live in one place, so changing the fade is one edit. Because it's inside the function, nothing else in the class sees it.
+
+**Saving between launches** – `UChrisGameUserSettings` inherits from Unreal's `UGameUserSettings` (the class that already saves resolution and graphics quality). The three volumes are `UPROPERTY(Config)`, meaning "save me to the config file". From drag to next launch:
+
+1. Dragging calls `SetMusicVolume(0.4)`. The setter **clamps** the value to 0–1, which protects against every caller, not just the slider: keyboard or controller stepping past the end, a hand-edited `.ini`, or future code. A value above 1 or below 0 would push a bus past full volume, or below silence.
+2. `ApplyVolumeSettings` runs, so you hear the change straight away.
+3. Closing the panel calls `ApplySettings(false)`, which writes every `Config` property to `GameUserSettings.ini` in the Saved folder.
+4. On the next launch, the engine creates the settings object and reads that file back. The line `GameUserSettingsClassName=/Script/AnimationTesting.ChrisGameUserSettings` in `DefaultEngine.ini` tells it to create **my** class instead of the default one. Without that line, `GetChrisSettings()`'s `Cast` would fail and return `nullptr`.
+5. The audio subsystem's `Initialize` calls `ApplyVolumeSettings`, so the saved volumes are on before the first menu sound plays.
+
+**The tick** – each slider plays a soft navigation sound as it moves, but `PlayVolumeTick` only lets one through every `VolumeTickInterval`. Without that, dragging with a mouse would fire dozens of overlapping clicks a second. The tick is an SFX, so while you drag the SFX or Master slider you hear it at the new volume, and you can hear the level you're choosing.
+
+**The death muffle** – volume decides how **loud** something is. The muffle changes how it **sounds**, so it uses a different tool:
+
+- **A submix** – a channel that sounds are mixed through before reaching the speakers. All music is sent through its own submix, `SM_Music`, and nothing else is.
+- **An effect chain** – a list of effects applied to everything in a submix. `SFX_DeathFilter` is a **low-pass filter**: it cuts the high frequencies, which is what makes music sound muffled, as if heard through a wall.
+
+When you die, `SetMusicDeathEffect(true)` swaps `SM_Music`'s effects to the death chain, faded in over 1.5 seconds (`DeathEffectFadeTime` in Project Settings), so the score goes from heroic to hollow. **Only the music** is affected, because sound effects are information: while you're dead you still want to hear kills, flag slams and the fight you're about to rejoin.
+
+On respawn, I don't **clear** the override. Clearing it fades the submix down to **silence** before removing the effects, which you'd hear as the music dropping out for a moment. Instead `SetMusicDeathEffect(false)` swaps to `OpenEffectChain`, a filter set up to change nothing, so the music cross-fades straight from muffled back to normal over the same 1.5 seconds.
+
+It lives in the audio subsystem because it acts on the **channel**, not on one sound: whichever track is playing, now or later, is muffled. The subsystem loaded the submix and both chains at startup from Project Settings, and any code can call it with one line.
+
+**Links to other sections**
+
+- **Audio subsystem & tag-driven sound library** (above) – `Initialize`, which loads the buses, submix and chains, and applies the saved volumes.
+- **Sound routing over the network** (above) – why only the player who died hears the muffle.
+- **[UI](../ui-architecture/)** – the settings panel, its tabs and its keyboard and controller navigation.
 
 #### Why I designed it this way
 
-TODO: alternatives considered and trade-offs.
+- **Three sliders, not one per sound** – Master, Music and SFX are the settings players expect, and sound classes let me split effects finer (UI, Player, World) without adding more sliders.
+- **Let Unreal save it** – `Config` properties on the game user settings class are saved and loaded by the engine, so there's no save code of my own to get wrong.
+- **Smooth changes** – a 0.1-second glide on sliders and a 1.5-second cross-fade on the muffle, because instant changes to audio are heard as clicks and dropouts.
+- **Mood without losing information** – muffling only the music makes death feel different while keeping every gameplay sound readable.
 
 ## How it connects
 
-- GAS & Combat — abilities trigger sounds
-- Networking — routing depends on ownership
+<figure class="diagram">
+  <a href="../../diagrams/audio-connects.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/audio-connects.svg" alt="How audio connects to the rest of the game. At the centre is the audio subsystem with the sound library, mapping tags to sounds: Play2D, PlayAtLocation, PlayAttached, loops, volume buses and the death muffle. GAS and combat: montage notifies play swooshes and grunts, cues on effects play hits and consumables, health drives the heartbeat and the dead tag drives the death sound. Networking: tags, OnReps and Client RPCs decide which machines run the code, and local checks decide who hears it. Gameplay framework: the countdown and round end start and stop the arena music, the game state runs the arena ambience, and a captured flag plays the flag slam. UI: every menu, shop and banner sound, the settings sliders feeding saved volumes, and a death banner that opens silently. AI: skeleton death and scream in 3D, the same montages so the same grunts, and screams per machine with a distance check. Characters: each hero's voice library, IsLocallyControlledByPlayer, and the low-health loop on their own ability system component." /></a>
+  <figcaption>Audio doesn't drive anything. It listens to the rest of the game and asks one subsystem to play by tag.</figcaption>
+</figure>
+
+Audio never changes gameplay. Every sound is a reaction to something another system already does, through one subsystem and one library.
+
+- **[GAS & combat](../gas-and-combat/)** – notifies on the attack montages play swooshes and grunts. Cues on gameplay effects play hit grunts, consumables and impacts. The health attribute drives the heartbeat, and the dead tag drives the death sound and the music muffle.
+- **[Networking](../networking-and-replication/)** – replicated tags, OnReps and Client RPCs decide which machines run each piece of sound code. A local-player check, or a 3D sound with no check, decides who hears it.
+- **[Gameplay framework](../gameplay-framework/)** – the countdown and round end start and stop the arena music. The game mode turns the arena ambience on and off through the game state, and a captured flag plays the slam.
+- **[UI](../ui-architecture/)** – every menu, shop, banner and settings sound plays by tag. The settings panel feeds the saved volumes.
+- **[AI](../ai/)** – skeleton deaths and screams play in 3D. Skeletons share the heroes' montages and hit-reaction cues, so they get the same grunts.
+- **Characters** – each hero blueprint has its own voice library, and `IsLocallyControlledByPlayer()` decides "is this mine?" for notifies.
 
 ## Built to extend
 
 #### Easy to add today
 
-TODO: what this system makes easy to add, and which part of the design makes it easy.
+- **A new sound** – a native tag and a library row. Every play function, the mode dropdowns and the volume buses work with it straight away.
+- **A sound on an animation or effect** – drop a Chris Sound notify on the montage, or a sound cue notify on the cue, and pick a tag and a mode. No code.
+- **A new hero's voice** – a new voice library with only the rows that differ. Everything else falls back to the global sounds.
+- **A family of sounds** – add a more specific tag before its sound exists; it plays its parent's row until the new row is filled in.
+- **A new volume slider** – a control bus, listed on the sound classes it should affect, and one more line in `ApplyVolumeSettings`.
 
 #### Would need work first
 
-TODO: honest limits, and what would need changing to remove them.
+- **Hero voices in 3D** – `PlayAtLocation` and `PlayAttached` don't take a voice library, so other players hear 3D sounds from the global library only.
+- **Looping sounds on effects** – the shared sound cue can only play one-shots. A sound that lasts as long as a buff needs an actor cue per effect, like the stun field's.
+- **Music for late joiners** – the arena track starts from a one-off message at the countdown, so someone joining mid-round would need it started partway through, at the round's elapsed time.
+- **Music that reacts to the fight** – one track per round, with no layers or switching on intensity. That would need MetaSound layers driven by game state.
 
 ## Challenges & bugs
 
-**Symptom → cause → fix → lesson** – TODO: TODO
+### Timed buffs made no sound
+
+- **Symptom** – healing consumables played their sound, but timed buffs were silent.
+- **Cause** – the sound cue only handled `OnExecute`, which only fires for **instant** effects. Duration effects fire `OnActive` instead. Separately, any buff whose modifier was clamped "failed", so with *require modifier success* on, it fired no cue at all.
+- **Fix** – `OnActive_Implementation` calls the same code as `OnExecute`, and *require modifier success* is off on the consumable effects.
+- **Lesson** – instant and duration effects reach cues through different functions. Test one of each kind whenever a cue is added.
+
+### The music dropped out when the death muffle ended
+
+- **Symptom** – on respawn, the music went silent for a moment before coming back unmuffled.
+- **Cause** – turning the muffle off by **clearing** the submix effect override fades the submix to silence before removing the effects.
+- **Fix** – instead of clearing, swap to a neutral "open" filter chain that changes nothing, so the music cross-fades straight from muffled to normal.
+- **Lesson** – in audio, "remove the effect" and "go back to normal" aren't always the same operation. Listen to the transition, not just the end state.
+
+### Some menu sounds ignored the volume sliders
+
+- **Symptom** – the menu music and the page-change sound stayed at full volume whatever the sliders said.
+- **Cause** – those sounds existed as duplicate files in two folders, and the copies in use had the wrong sound class, so they weren't connected to the right buses.
+- **Fix** – set the duplicates to the correct sound classes.
+- **Lesson** – a sound with the wrong sound class (or none) silently skips the volume settings. An editor check that every library sound has the right class would catch this.
+
+### Hit reactions and hit grunts stopped playing
+
+- **Symptom** – being hit stopped playing the reaction animation and the grunt; skeletons never had them at all.
+- **Cause** – the hit-reaction cue asset had stopped firing entirely, despite its graph being correct, and the skeletons' damage effect didn't carry the hit-reaction cue.
+- **Fix** – rebuilt the cue, moved the light hit grunt onto the hit-reaction montage as an owner-only notify like the attack grunts, and added the cue to the skeleton damage effect.
+- **Lesson** – when an asset that looks correct does nothing, rebuilding it is a valid test. And one shared path for heroes and skeletons means fixing it once fixes both.
+
+### Footsteps played twice on direction changes
+
+- **Symptom** – double footsteps when changing direction while running; one run animation never played footsteps at all.
+- **Cause** – during a blend between two run animations, both fired their footstep notifies. The broken animation had notifies that never triggered.
+- **Fix** – raised the notifies' trigger weight threshold, so only the animation that's mostly playing fires them, and replaced the broken sequence with a fresh duplicate.
+- **Lesson** – notifies fire from every animation in a blend, not just the one you can see.
+
+### The death muffle lifts when anyone respawns (found while writing this page)
+
+- **Symptom** – expected, from reading the code: while you're dead, the music unmuffles early, whenever a skeleton is reused or another player respawns.
+- **Cause** – the respawn half of `DeathTagUpdated` calls `SetMusicDeathEffect(false)` **outside** the local-player check. That function runs on every machine for every character, and the muffle acts on whichever machine runs it.
+- **Fix (planned)** – move the call inside the local-player check, which covers both respawn and the round-end reset, and remove the duplicate calls in the player character.
+- **Lesson** – ask "which machines run this line, and whose state does it change?" for every line in shared code, not just the ones that play sounds.
 
 ## Optimisations
 
-TODO: before/after, with numbers where possible.
+- **Load once** – the library, buses, submix and effect chains load once at startup into a subsystem that lives through every map, never per level or per sound.
+- **Buses, not loops over sounds** – a volume change is one bus value, whatever is playing.
+- **Voice limits** – concurrency rules cap how many copies can play: UI sounds are one at a time (oldest stopped), grunts replace each other per character, and hit grunts have a retrigger gap.
+- **Nothing on the dedicated server** – skeleton deaths, ambience and screams return early on a server with no speakers. Screams are also only scheduled on clients, and only played if the skeleton is near that player.
+- **No extra network traffic** – every sound comes from information the game already replicates (tags, attributes, montages, cues, a few RPCs).
+- **Variety without more files** – MetaSounds pick grunts and screams at random from pools, never the same one twice in a row, with small pitch changes.
+- **To measure** – voice counts in a full fight with 40 skeletons, using Unreal's audio debug stats, to check the concurrency limits are doing their job.
 
 ## What I'd do differently
 
-TODO: honest self-critique and planned refactors.
+- **Fix the muffle and give it one home** – on in one place, off in one place, both inside the local-player check.
+- **Clean stops** – `StopLoopingSound` should let a faded-out loop destroy itself, and the menu music should fade out before the level changes, not during it.
+- **Skip the server in every 3D path** – notifies and cues still look up 3D sounds on the dedicated server.
+- **Voices in 3D** – an optional voice library on `PlayAtLocation` and `PlayAttached`, so other players hear each hero's own grunts.
+- **Editor checks** – flag library sounds with a missing or wrong sound class, and rows with no sound, before they reach a build.
+- **One rule for low health** – the heartbeat stops at 35% but the red vignette at 30%. They should share the same gap.
+- **Tidy logs** – a few warning-level logs left over from testing run every scream and every map change.

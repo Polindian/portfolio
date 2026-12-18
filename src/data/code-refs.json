@@ -386,6 +386,11 @@
       "start": 659,
       "end": 662
     },
+    "AChrisGameState::ApplyArenaAmbienceState": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 622,
+      "end": 642
+    },
     "AChrisGameState::AssignRandomCharactersToEmptySlots": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 382,
@@ -501,6 +506,11 @@
       "start": 116,
       "end": 127
     },
+    "AChrisPlayerController::StopArenaMusic": {
+      "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
+      "start": 359,
+      "end": 364
+    },
     "AChrisPlayerController::ToggleGameplayMenu": {
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerController.cpp",
       "start": 145,
@@ -605,6 +615,11 @@
       "path": "Source/AnimationTesting/Private/Player/LobbyPlayerController.cpp",
       "start": 14,
       "end": 23
+    },
+    "AMainMenuPlayerController::StartMenuMusic": {
+      "path": "Source/AnimationTesting/Private/Player/MainMenuPlayerController.cpp",
+      "start": 13,
+      "end": 22
     },
     "AMenuPlayerController": {
       "path": "Source/AnimationTesting/Private/Player/MenuPlayerController.h",
@@ -1061,6 +1076,11 @@
       "start": 143,
       "end": 158
     },
+    "UChrisAudioSubsystem::SetMusicDeathEffect": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
+      "start": 169,
+      "end": 177
+    },
     "UChrisAudioSubsystem::StopLoopingSound": {
       "path": "Source/AnimationTesting/Private/Audio/ChrisAudioSubsystem.cpp",
       "start": 160,
@@ -1125,6 +1145,11 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 19,
       "end": 44
+    },
+    "UChrisGameUserSettings::GetChrisSettings": {
+      "path": "Source/AnimationTesting/Private/Audio/ChrisGameUserSettings.cpp",
+      "start": 7,
+      "end": 10
     },
     "UChrisGameplayAbility::ApplyGameplayEffectToHitResultActor": {
       "path": "Source/AnimationTesting/Private/GAS/ChrisGameplayAbility.cpp",
@@ -1791,6 +1816,11 @@
       "start": 277,
       "end": 288
     },
+    "USettingsWidget::HandleMusicVolumeChanged": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 143,
+      "end": 156
+    },
     "USettingsWidget::HandleQualityChosen": {
       "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
       "start": 256,
@@ -1800,6 +1830,11 @@
       "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
       "start": 359,
       "end": 395
+    },
+    "USettingsWidget::PlayVolumeTick": {
+      "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
+      "start": 226,
+      "end": 240
     },
     "USettingsWidget::RefreshQualityOptions": {
       "path": "Source/AnimationTesting/Private/Widgets/SettingsWidget.cpp",
