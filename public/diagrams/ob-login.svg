@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 690" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="How logging in works, in seven numbered steps plus the server&#x27;s differences. Client, logging in behind the intro video: 1, the main menu widget&#x27;s NativeConstruct calls ClientSteamLogin on a cold launch while the intro video plays; 2, IsSteamAvailable checks the loaded online subsystem is called EOSPlus, and if not, reports failure straight away; 3, ClientLogin subscribes to the login-complete delegate with AddUObject and keeps the handle, then calls Login with player 0 and empty credentials, where true only means the request is in flight; 4, EOSPlus does the work: Steam proves who you are with a session ticket, and EOS Connect turns that ticket into your Product User ID, with no password. The answer arrives later: 5, UChrisGameInstance LoginCompleted removes the handle at once, then gets the Steam name with GetPlayerNickname; 6, it re-broadcasts OnLoginCompleted with three simple values, so the UI never talks to EOS itself; 7, the main menu widget&#x27;s LoginCompleted goes to the main page and only then starts the global session search on success, or shows an error and a retry button on failure. The dedicated server logs in differently: its own config, Config Custom Server, sets the default platform service to plain EOS because a server has no Steam user; MappedUniqueNetIdTypes maps players&#x27; EOSPlus IDs to EOS so the server can read them; and the CustomConfig Server line means only the server build reads that file, which is kept out of Git as a template without keys.">
+<defs><marker id="h5fa8ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5fa8ff"/></marker><marker id="hd9a441" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d9a441"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="22" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="44" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Menu widget (UI)</text>
+<rect x="232" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="254" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">UChrisGameInstance</text>
+<rect x="442" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="464" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Epic and Valve code</text>
+<rect x="652" y="12" width="14" height="14" rx="3" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="674" y="24" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Dedicated server</text>
+<rect x="10" y="38" width="1080" height="200" rx="12" fill="rgba(255,255,255,0.015)" stroke="#5fa8ff" stroke-opacity="0.5"/>
+<text x="28" y="62" font-size="12.5" fill="#5fa8ff" font-weight="700" text-anchor="start">CLIENT · LOGGING IN BEHIND THE INTRO VIDEO</text>
+<rect x="28" y="72" width="246" height="152" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="44" cy="92" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="44" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">The menu starts it</text>
+<text x="42" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UMainMenuWidget::</text>
+<text x="42" y="138" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  NativeConstruct</text>
+<text x="42" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">cold launch → ClientSteamLogin()</text>
+<text x="42" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">while the intro video plays</text>
+<rect x="294" y="72" width="246" height="152" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="310" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="310" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">2</text>
+<text x="328" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Is Steam there?</text>
+<text x="308" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">IsSteamAvailable()</text>
+<text x="308" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">is the loaded subsystem</text>
+<text x="308" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">called "EOSPlus"? If not,</text>
+<text x="308" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">report failure straight away</text>
+<rect x="560" y="72" width="246" height="152" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="576" cy="92" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="576" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">3</text>
+<text x="594" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Subscribe, then ask</text>
+<text x="574" y="120" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">ClientLogin</text>
+<text x="574" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">AddUObject → keep the handle</text>
+<text x="574" y="156" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Login(0, empty credentials)</text>
+<text x="574" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">true = request is in flight</text>
+<rect x="826" y="72" width="246" height="152" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<circle cx="842" cy="92" r="10" fill="none" stroke="#d9a441" stroke-width="1.5"/>
+<text x="842" y="96" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">4</text>
+<text x="860" y="97" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">EOSPlus does the work</text>
+<text x="840" y="120" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Steam: proves who you are</text>
+<text x="840" y="138" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">(a session ticket)</text>
+<text x="840" y="156" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">EOS Connect: ticket → your</text>
+<text x="840" y="174" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">Product User ID. No password</text>
+<path d="M276 148 L290 148" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M542 148 L556 148" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<path d="M808 148 L822 148" fill="none" stroke="#5fa8ff" stroke-width="2" marker-end="url(#h5fa8ff)"/>
+<rect x="10" y="262" width="1080" height="200" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="286" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">THE ANSWER ARRIVES LATER</text>
+<rect x="28" y="296" width="324" height="152" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="44" cy="316" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="44" y="320" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">5</text>
+<text x="62" y="321" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">LoginCompleted</text>
+<text x="42" y="344" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UChrisGameInstance::LoginCompleted</text>
+<text x="42" y="362" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">unsubscribe at once (Remove</text>
+<text x="42" y="380" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the handle), then</text>
+<text x="42" y="398" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GetPlayerNickname → Steam name</text>
+<rect x="388" y="296" width="324" height="152" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<circle cx="404" cy="316" r="10" fill="none" stroke="#4fc1b0" stroke-width="1.5"/>
+<text x="404" y="320" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">6</text>
+<text x="422" y="321" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Translate it</text>
+<text x="402" y="344" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OnLoginCompleted.Broadcast(</text>
+<text x="402" y="362" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  bOk, Nickname, Error)</text>
+<text x="402" y="380" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">three simple values; the UI</text>
+<text x="402" y="398" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">never talks to EOS itself</text>
+<rect x="748" y="296" width="324" height="152" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<circle cx="764" cy="316" r="10" fill="none" stroke="#b08cff" stroke-width="1.5"/>
+<text x="764" y="320" font-size="10.5" fill="#e6e8ee" font-weight="700" text-anchor="middle">7</text>
+<text x="782" y="321" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">The menu reacts</text>
+<text x="762" y="344" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">UMainMenuWidget::LoginCompleted</text>
+<text x="762" y="362" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">success → main page, and only</text>
+<text x="762" y="380" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">now StartGlobalSessionSearch</text>
+<text x="762" y="398" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">failure → error + retry button</text>
+<path d="M354 372 L384 372" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<path d="M714 372 L744 372" fill="none" stroke="#d9a441" stroke-width="2" marker-end="url(#hd9a441)"/>
+<rect x="10" y="486" width="1080" height="190" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9822b" stroke-opacity="0.5"/>
+<text x="28" y="510" font-size="12.5" fill="#d9822b" font-weight="700" text-anchor="start">THE DEDICATED SERVER LOGS IN DIFFERENTLY</text>
+<rect x="28" y="520" width="324" height="140" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="44" y="545" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Plain EOS, no Steam</text>
+<text x="42" y="568" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">Config/Custom/Server</text>
+<text x="42" y="586" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">DefaultPlatformService=EOS</text>
+<text x="42" y="604" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a server has no Steam user;</text>
+<text x="42" y="622" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">it uses the game’s server credentials</text>
+<rect x="388" y="520" width="324" height="140" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="404" y="545" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Speak the clients’ IDs</text>
+<text x="402" y="568" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">MappedUniqueNetIdTypes</text>
+<text x="402" y="586" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  (("EOSPlus","EOS"))</text>
+<text x="402" y="604" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">players arrive as EOSPlus IDs;</text>
+<text x="402" y="622" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">the server reads them as EOS</text>
+<rect x="748" y="520" width="324" height="140" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="764" y="545" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Secrets stay off Git</text>
+<text x="762" y="568" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">CustomConfig = "Server"</text>
+<text x="762" y="586" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">only the server build reads</text>
+<text x="762" y="604" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">this file; the repo has just</text>
+<text x="762" y="622" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a .txt template without keys</text>
+</svg>

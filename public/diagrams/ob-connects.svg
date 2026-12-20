@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="How the online backend connects to the rest of the game. At the centre is the online backend: login, sessions, the coordinator, the server lifecycle and the leaderboard, built in UChrisGameInstance and coordinator.py. UI: the login page with its error and retry, the server browser and waiting screen, and the leaderboard overlay. Gameplay framework: locking the teams closes the session, the match end posts results, and leaving records a loss. Networking: the dedicated server and ClientTravel, PreLogin refusing late joins, and a network failure returning the player to the menu. Steam and EOS: Steam says who the player is, EOS holds the sessions and searches by GUID, and EOSPlus wraps both. Docker and AWS: the coordinator runs in a container, each match gets its own server container, and one EC2 instance runs it all. Audio and menus: menu music lives per level, and returning from a match keeps the login, so the intro doesn&#x27;t replay.">
+<defs><marker id="h9aa3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa3b2"/></marker></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="380" y="205" width="340" height="150" rx="10" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="550.0" y="247" font-size="16" fill="#e6e8ee" font-weight="700" text-anchor="middle">Online backend</text>
+<text x="550.0" y="273" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">login · sessions · coordinator</text>
+<text x="550.0" y="295" font-size="12.5" fill="#9aa3b2" font-weight="400" text-anchor="middle">server lifecycle · leaderboard</text>
+<text x="550.0" y="323" font-size="11.5" fill="#e9c46a" font-weight="500" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace">UChrisGameInstance + coordinator.py</text>
+<rect x="28" y="30" width="312" height="130" rx="8" fill="#151922" stroke="#4fc1b0" stroke-opacity="1"/>
+<text x="44" y="60" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">UI</text>
+<text x="44" y="88" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">login page and its error + retry</text>
+<text x="44" y="110" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">server browser, waiting screen</text>
+<text x="44" y="132" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">leaderboard overlay</text>
+<path d="M184 160 L410 201" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="394" y="30" width="312" height="130" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="410" y="60" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Gameplay framework</text>
+<text x="410" y="88" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">teams locked → session closed</text>
+<text x="410" y="110" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">match end → results posted</text>
+<text x="410" y="132" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">leaving → a recorded loss</text>
+<path d="M550 160 L550 201" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="760" y="30" width="312" height="130" rx="8" fill="#151922" stroke="#5fa8ff" stroke-opacity="1"/>
+<text x="776" y="60" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Networking</text>
+<text x="776" y="88" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">dedicated server + ClientTravel</text>
+<text x="776" y="110" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">PreLogin refuses late joins</text>
+<text x="776" y="132" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">network failure → back to menu</text>
+<path d="M916 160 L690 201" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="28" y="400" width="312" height="130" rx="8" fill="#151922" stroke="#d9a441" stroke-opacity="1"/>
+<text x="44" y="430" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Steam + EOS</text>
+<text x="44" y="458" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">Steam: who the player is</text>
+<text x="44" y="480" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">EOS: sessions, search by GUID</text>
+<text x="44" y="502" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">EOSPlus wraps both</text>
+<path d="M184 400 L410 359" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="394" y="400" width="312" height="130" rx="8" fill="#151922" stroke="#d9822b" stroke-opacity="1"/>
+<text x="410" y="430" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Docker + AWS</text>
+<text x="410" y="458" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">coordinator in a container</text>
+<text x="410" y="480" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">one server container per match</text>
+<text x="410" y="502" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">one EC2 instance runs it all</text>
+<path d="M550 400 L550 359" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+<rect x="760" y="400" width="312" height="130" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="776" y="430" font-size="14" fill="#e6e8ee" font-weight="700" text-anchor="start">Audio &amp; menus</text>
+<text x="776" y="458" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">menu music lives per level</text>
+<text x="776" y="480" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">returning from a match keeps</text>
+<text x="776" y="502" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="start">the login, so no intro replay</text>
+<path d="M916 400 L690 359" fill="none" stroke="#9aa3b2" stroke-width="2" marker-end="url(#h9aa3b2)"/>
+</svg>

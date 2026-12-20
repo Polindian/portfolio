@@ -256,6 +256,11 @@
       "start": 101,
       "end": 135
     },
+    "AChrisGameMode::Logout": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
+      "start": 238,
+      "end": 251
+    },
     "AChrisGameMode::OnFlagCapturedCallback": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameMode.cpp",
       "start": 660,
@@ -371,6 +376,16 @@
       "start": 1072,
       "end": 1079
     },
+    "AChrisGameSession::RegisterPlayer": {
+      "path": "Source/AnimationTesting/Private/Network/ChrisGameSession.cpp",
+      "start": 13,
+      "end": 20
+    },
+    "AChrisGameSession::UnregisterPlayer": {
+      "path": "Source/AnimationTesting/Private/Network/ChrisGameSession.cpp",
+      "start": 22,
+      "end": 29
+    },
     "AChrisGameState::AddCaptureTime": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 665,
@@ -401,6 +416,11 @@
       "start": 132,
       "end": 139
     },
+    "AChrisGameState::MakePlayerResult": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 477,
+      "end": 487
+    },
     "AChrisGameState::OnRep_ArenaAmbienceActive": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 617,
@@ -416,6 +436,11 @@
       "start": 404,
       "end": 407
     },
+    "AChrisGameState::PostResultsToCoordinator": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 489,
+      "end": 529
+    },
     "AChrisGameState::RequestPlayerReadyChange": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 146,
@@ -425,6 +450,11 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 29,
       "end": 53
+    },
+    "AChrisGameState::SeedStatsForAllPlayers": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 451,
+      "end": 462
     },
     "AChrisGameState::SetArenaAmbienceActive": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
@@ -440,6 +470,16 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
       "start": 251,
       "end": 270
+    },
+    "AChrisGameState::SubmitLeaverLoss": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 572,
+      "end": 605
+    },
+    "AChrisGameState::SubmitMatchResultsToLeaderboard": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameState.cpp",
+      "start": 531,
+      "end": 570
     },
     "AChrisPlayerCharacter": {
       "path": "Source/AnimationTesting/Private/Player/ChrisPlayerCharacter.h",
@@ -1086,6 +1126,11 @@
       "start": 160,
       "end": 167
     },
+    "UChrisGameInstance::ClientLogin": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 84,
+      "end": 114
+    },
     "UChrisGameInstance::CreateSession": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 665,
@@ -1101,6 +1146,11 @@
       "start": 488,
       "end": 497
     },
+    "UChrisGameInstance::FindCreatedSession": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 447,
+      "end": 479
+    },
     "UChrisGameInstance::FindGlobalSessions": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 361,
@@ -1110,6 +1160,16 @@
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 412,
       "end": 438
+    },
+    "UChrisGameInstance::Init": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 46,
+      "end": 63
+    },
+    "UChrisGameInstance::IsSteamAvailable": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 624,
+      "end": 628
     },
     "UChrisGameInstance::JoinSessionCompleted": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
@@ -1131,20 +1191,60 @@
       "start": 906,
       "end": 945
     },
+    "UChrisGameInstance::LoadLevelAndListen": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 778,
+      "end": 790
+    },
+    "UChrisGameInstance::LoginCompleted": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 117,
+      "end": 146
+    },
+    "UChrisGameInstance::OnSessionCreated": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 694,
+      "end": 713
+    },
+    "UChrisGameInstance::PlayerJoined": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 590,
+      "end": 598
+    },
+    "UChrisGameInstance::PlayerLeft": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 600,
+      "end": 608
+    },
     "UChrisGameInstance::RequestCreateAndJoinSession": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 148,
       "end": 190
+    },
+    "UChrisGameInstance::SessionCreationRequestCompleted": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 266,
+      "end": 300
     },
     "UChrisGameInstance::SetSessionJoinable": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 630,
       "end": 651
     },
+    "UChrisGameInstance::StartFindingCreatedSession": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 302,
+      "end": 319
+    },
     "UChrisGameInstance::StartMatch": {
       "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
       "start": 19,
       "end": 44
+    },
+    "UChrisGameInstance::TerminateSessionServer": {
+      "path": "Source/AnimationTesting/Private/Framework/ChrisGameInstance.cpp",
+      "start": 715,
+      "end": 733
     },
     "UChrisGameUserSettings::GetChrisSettings": {
       "path": "Source/AnimationTesting/Private/Audio/ChrisGameUserSettings.cpp",
@@ -1170,6 +1270,11 @@
       "path": "Source/AnimationTesting/Private/GAS/ChrisGameplayAbility.cpp",
       "start": 142,
       "end": 150
+    },
+    "UChrisNetStatics::GenerateOnlineSessionSettings": {
+      "path": "Source/AnimationTesting/Private/Network/ChrisNetStatics.cpp",
+      "start": 7,
+      "end": 31
     },
     "UChrisNetStatics::GetPlayerCountPerTeam": {
       "path": "Source/AnimationTesting/Private/Network/ChrisNetStatics.cpp",
@@ -1615,6 +1720,11 @@
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
       "start": 914,
       "end": 918
+    },
+    "UMainMenuWidget::LoginCompleted": {
+      "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",
+      "start": 1020,
+      "end": 1046
     },
     "UMainMenuWidget::NativeConstruct": {
       "path": "Source/AnimationTesting/Private/Widgets/MainMenuWidget.cpp",

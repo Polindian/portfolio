@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" font-family="Inter, system-ui, Segoe UI, sans-serif" role="img" aria-label="The coordinator: one small Python web service with seven endpoints. POST /Session, called by the client, launches a server container on the next free port, remembers it as open and replies with the port. POST /SessionCancel, called by the client, kills the container it launched for that GUID and forgets it. POST /SessionStatus, called by the server, takes alive every 30 seconds as a heartbeat, open or started, or ended, which removes it. GET /Sessions, called by the client, lists the GUIDs still open, first pruning any server silent for 90 seconds. POST /MatchResults, called by the server with a secret, checks the secret and every player row and adds the results to SQLite. GET /Leaderboard, called by the client, returns the top 100 players sorted by wins, then win rate, then K/D. POST /AdminReset, called by me by hand with a secret, wipes the test stats before launch, and the game never calls it. What it remembers: running servers are kept in memory in a Python dictionary from GUID to name, port, status, last seen time and process, which is fast and simple but empty again if the coordinator restarts; player stats are kept on disk in an SQLite file on a Docker volume, so they survive the container being rebuilt or restarted, and secrets come from a .env file, never from code.">
+<defs></defs>
+<rect width="100%" height="100%" fill="#0d0f14"/>
+<rect x="10" y="10" width="1080" height="420" rx="12" fill="rgba(255,255,255,0.015)" stroke="#b08cff" stroke-opacity="0.5"/>
+<text x="28" y="34" font-size="12.5" fill="#b08cff" font-weight="700" text-anchor="start">THE COORDINATOR · ONE SMALL PYTHON WEB SERVICE, SEVEN ADDRESSES</text>
+<text x="40" y="62" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">Address (endpoint)</text>
+<text x="262" y="62" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">Who calls it</text>
+<text x="452" y="62" font-size="12" fill="#9aa3b2" font-weight="700" text-anchor="start">What it does</text>
+<rect x="28" y="76" width="1044" height="42" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="102" font-size="12" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /Session</text>
+<text x="262" y="102" font-size="12.5" fill="#4fc1b0" font-weight="600" text-anchor="start">Client</text>
+<text x="452" y="102" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">Launches a server container on the next free port, remembers it as "open", replies with the port</text>
+<rect x="28" y="124" width="1044" height="42" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="150" font-size="12" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /SessionCancel</text>
+<text x="262" y="150" font-size="12.5" fill="#4fc1b0" font-weight="600" text-anchor="start">Client</text>
+<text x="452" y="150" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">Kills the container it launched for that GUID and forgets it</text>
+<rect x="28" y="172" width="1044" height="42" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="198" font-size="12" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /SessionStatus</text>
+<text x="262" y="198" font-size="12.5" fill="#d9822b" font-weight="600" text-anchor="start">Server</text>
+<text x="452" y="198" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">"alive" every 30 s (heartbeat), "open" or "started", or "ended", which removes it</text>
+<rect x="28" y="220" width="1044" height="42" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="246" font-size="12" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GET /Sessions</text>
+<text x="262" y="246" font-size="12.5" fill="#4fc1b0" font-weight="600" text-anchor="start">Client</text>
+<text x="452" y="246" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">Lists the GUIDs still "open"; first prunes any server silent for 90 s</text>
+<rect x="28" y="268" width="1044" height="42" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="294" font-size="12" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /MatchResults</text>
+<text x="262" y="294" font-size="12.5" fill="#d9822b" font-weight="600" text-anchor="start">Server + secret</text>
+<text x="452" y="294" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">Checks the secret, checks every player row, adds the results to SQLite</text>
+<rect x="28" y="316" width="1044" height="42" rx="6" fill="rgba(255,255,255,0.02)" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="342" font-size="12" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GET /Leaderboard</text>
+<text x="262" y="342" font-size="12.5" fill="#4fc1b0" font-weight="600" text-anchor="start">Client</text>
+<text x="452" y="342" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">Top 100 players, sorted by wins, then win rate, then K/D</text>
+<rect x="28" y="364" width="1044" height="42" rx="6" fill="#151922" stroke="#2c3340" stroke-opacity="1"/>
+<text x="40" y="390" font-size="12" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /AdminReset</text>
+<text x="262" y="390" font-size="12.5" fill="#d9a441" font-weight="600" text-anchor="start">Me, by hand + secret</text>
+<text x="452" y="390" font-size="12" fill="#e6e8ee" font-weight="400" text-anchor="start">Wipes the test stats before launch. The game never calls it</text>
+<rect x="10" y="454" width="1080" height="172" rx="12" fill="rgba(255,255,255,0.015)" stroke="#d9a441" stroke-opacity="0.5"/>
+<text x="28" y="478" font-size="12.5" fill="#d9a441" font-weight="700" text-anchor="start">WHAT IT REMEMBERS</text>
+<rect x="28" y="488" width="520" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="44" y="513" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Running servers: in memory</text>
+<text x="42" y="536" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">activeSessions[GUID] = {name, port, status,</text>
+<text x="42" y="554" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">  last_seen, proc}</text>
+<text x="42" y="572" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">a Python dictionary: fast and simple, but it’s</text>
+<text x="42" y="590" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">empty again if the coordinator restarts</text>
+<rect x="552" y="488" width="520" height="124" rx="8" fill="#151922" stroke="#b08cff" stroke-opacity="1"/>
+<text x="568" y="513" font-size="13.5" fill="#e6e8ee" font-weight="600" text-anchor="start">Player stats: on disk</text>
+<text x="566" y="536" font-size="11" fill="#e9c46a" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SQLite file /data/leaderboard.db</text>
+<text x="566" y="554" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">on a Docker volume, so it survives the</text>
+<text x="566" y="572" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">container being rebuilt or restarted;</text>
+<text x="566" y="590" font-size="11.5" fill="#9aa3b2" font-weight="400" text-anchor="start">secrets come from .env, never from code</text>
+</svg>

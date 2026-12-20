@@ -63,6 +63,8 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Sound notifies and cues: skip the dedicated server in the 3D modes; optional 3D voices** (see "Audio: Part 3 findings").
 - **Menu music fade-out is cut by travel:** fade before travelling, or let the menu track persist across the level change (see "Audio: Part 4 findings").
 - **Check volumes survive a level change:** set Music to 20%, travel menu → lobby → arena, confirm it stays at 20% (see "Audio: volumes after travel").
+- **Backend: lock down /Session and /SessionCancel** (anyone can start or cancel servers), and protect the server secret (plain HTTP). See "Online backend findings".
+- **Backend: port race, in-memory session list, unused /Sessions filter, Flask dev server, stale -DevAuthCred in launchTwoClients.bat.** See "Online backend findings".
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -649,3 +651,16 @@ Each body is in the pool once, so it can only be collected once: no claimed set 
 ## Audio: volumes after travel (2026-12-18)
 
 Commit 2acb29a ("Fixed menu sounds ignoring volume sliders") lists "Reapplied saved volumes after each map load", but at v0.9.0 `ApplyVolumeSettings` is only called from `UChrisAudioSubsystem::Initialize` and the slider handlers; that commit's only code change was whitespace. If the global bus mix values survive travel (likely, as they belong to the audio device, not the world), nothing is needed. **Test:** set Music to 20%, go menu → lobby → arena, and listen. If it resets, call `ApplyVolumeSettings` from `UChrisGameInstance::HandlePostLoadMap` (already bound to `PostLoadMapWithWorld`).
+
+
+## Online backend findings (2026-12-20)
+
+- **Unauthenticated lobby endpoints:** `POST /Session` and `POST /SessionCancel` accept any request. Anyone with the coordinator's address could start servers until the machine runs out of memory, or cancel another player's lobby by its GUID. Fix: send the player's EOS auth token (or a signed ticket) with the request and check it in Flask; add a per-IP rate limit (e.g. Flask-Limiter).
+- **Secret over plain HTTP:** the coordinator listens on port 80 without TLS, so `X-Server-Secret` travels unencrypted if servers reach it by the public address. Fix: HTTPS (e.g. a reverse proxy with a certificate), or have server containers talk to the coordinator over a Docker network.
+- **Port race:** `FindNextAvailablePort` reads `docker ps`, so two `/Session` calls a moment apart can both pick 7777 before either container is up; the second `docker run` then fails. Fix: also skip ports already stored in `activeSessions` (reserve before launch), and handle a failed `docker run` by replying with an error.
+- **Session list lost on restart:** `activeSessions` lives in memory; restarting the coordinator forgets running servers (they keep running, unlisted). Fix: rebuild from `docker ps` at start-up, or persist the list in SQLite.
+- **Joinable filter switched off:** `UMainMenuWidget` has the `IsSessionJoinable` filter commented out, but `FindGlobalSessions` still calls `FetchJoinableSessions` every 8 s. Either re-enable the filter or remove the fetch.
+- **Flask development server in production:** `app.run(...)` is Flask's built-in dev server. Use gunicorn (or similar) in the coordinator image.
+- **Stale launch script:** `launchScripts/launchTwoClients.bat` still passes `-DevAuthCred=Chris1/Chris2`, but the DevAuth login path was removed in 9f2ad9a. Update the script (or restore a dev-only login path for two-client tests).
+- **Large class:** `UChrisGameInstance` (~950 lines) mixes login, sessions, server lifecycle, HTTP and leaderboard. Split into a login service, session service and coordinator client (e.g. game instance subsystems).
+- **Leaderboard sort in Python:** `GetLeaderboard` reads every row then sorts; fine now, but at scale use SQL `ORDER BY` + `LIMIT 100` (with computed win rate and K/D columns).
