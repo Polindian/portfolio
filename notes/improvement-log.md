@@ -68,6 +68,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Upgrade glow vs cost:** make the ability icon's upgrade glow only show when you can afford the next level (points ≥ level + 1) and the ability isn't maxed (see "Ability upgrades" below).
 - **Input after dying at round end:** stop the dead-player clean-up from re-enabling input once the round is over, then re-record the WorkingMatch 4:25 – 4:50 moment as the "after" clip (see "Input comes back after dying at round end" below).
 - **Upgrade points per level:** decide how many points each level gives, since with 1 per level and "cost = level being bought" no ability can reach level 4 in a match (see "Upgrade points vs upgrade cost" below).
+- **Redeploy the match server:** the EC2 server image is the 18 Sept build, so online matches run old server rules (see "EC2 match server is out of date" below).
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -702,3 +703,17 @@ Found while recording: Smash can't reach level 4 in a match.
   - **2 points per level:** 12 points by level 7, enough for one maxed ability plus a bit.
   - **Back to a flat cost of 1:** simplest, but upgrades stop feeling like a choice.
 - **Also check:** the same commit says "Upgrade glow checks the next level's cost", but `UAbilityGauge::UpgradePointUpdated` at v0.9.0 still tests `NewValue > 0` (see "Ability upgrades" above). Check whether the widget Blueprint overrides it, or whether that change was lost.
+
+
+## EC2 match server is out of date (2026-12-22)
+
+Found while recording two-client matches (TwoClientMatch / TwoClientMatch2). The coordinator on EC2 launches the `server` Docker image built from `ServerDeploy.zip` (dated **18 Sept**; the packaged server inside is from 16–17 Sept). Everything the server decides in an online match runs that old code, while the clients run current code.
+
+- **Negative upgrade points (seen on Yuri, down to -2):** the cost check (`UpgradePoint < UpgradeCost`, "Blocked upgrades without enough points") arrived on 16 Oct in c0b5123. The September server still does `UpgradePoint - 1` with no check, so points go below zero. The current code is fine; the server is old.
+- **Leaderboard never updates:** match result submission (`SubmitMatchResultsToLeaderboard`) arrived on 21 Sept in 6706873, after this build. That's why the leaderboard is empty.
+- **Nightflare didn't blind Christos:** the blind code (`UBlindBombExecution`, `GA_BlindBomb`) hasn't changed since August, so the old build alone may not explain it. Things to check:
+  - The execution hard-codes `BlindRadius = 240.f` (2.4 m) from the user's position. If the VFX looks bigger than that, players can stand "inside" the effect and still be missed. Match the radius to the VFX, or expose it.
+  - Team check: `GetTeamAttitudeTowards` must return Hostile between the two heroes.
+  - The match server's container is started with `--rm`, so its log disappears after the match. During a test, run `sudo docker logs -f <id> | grep BlindBomb` on EC2 to see `[BlindBomb] Blinded N enemies`.
+  - Or test the same thing in PIE with 2 clients (current code), to rule out the old server.
+- **Fix:** package a fresh Linux server, replace `ServerDeploy/server/server`, upload to EC2, rebuild the `server` image (`sudo docker build -t server ./server` in `~/ServerDeploy`). Also add `restart: unless-stopped` to the coordinator in `docker-compose.yaml` so it comes back after an instance restart, and install the Compose plugin (`docker compose` was missing).
