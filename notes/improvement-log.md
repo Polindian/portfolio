@@ -679,7 +679,7 @@ Found while recording: heavy abilities couldn't be upgraded in the match, which 
 
 ## Input comes back after dying at round end (2026-12-22)
 
-**Evidence:** WorkingMatch.mp4, 4:25 – 4:50 (keep it as the "before" clip). I die at 4:25, the match ends while I'm dead, and at 4:36 I'm back on my feet and can still move and attack behind the MATCH LOST / BLUE TEAM TRIUMPH banners. The skeletons have also gone at this point.
+**Evidence:** WorkingMatch.mp4, 4:25 – 4:50 (keep it as the "before" clip), and again in WorkingMatch2.mp4, 2:58 – 3:18. I die at 4:25, the match ends while I'm dead, and at 4:36 I'm back on my feet and can still move and attack behind the MATCH LOST / BLUE TEAM TRIUMPH banners. The skeletons have also gone at this point.
 
 **Likely cause:** `AChrisGameMode::EndRound` calls `Client_OnRoundEnd` (which runs `DisableInput`) straight away, then `CleanUpDeadPlayers` after `DeathCleanupDelay`. That calls `ForceResetFromDeath` on dead players, which removes the death tag; `AChrisCharacter::DeathTagUpdated` then runs `AChrisPlayerCharacter::OnRespawn`, and `OnRespawn` calls `SetInputEnabledFromPlayerController(true)`. So input is switched back on after the round already turned it off. A player who was alive at round end never hits this.
 
