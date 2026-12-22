@@ -679,10 +679,12 @@ Found while recording: heavy abilities couldn't be upgraded in the match, which 
 
 ## Input comes back after dying at round end (2026-12-22)
 
-**Evidence:** WorkingMatch.mp4, 4:25 – 4:50 (keep it as the "before" clip), and again in WorkingMatch2.mp4, 2:58 – 3:18. I die at 4:25, the match ends while I'm dead, and at 4:36 I'm back on my feet and can still move and attack behind the MATCH LOST / BLUE TEAM TRIUMPH banners. The skeletons have also gone at this point.
+**Evidence:** WorkingMatch.mp4, 4:25 – 4:50 (keep it as the "before" clip), and again in WorkingMatch2.mp4, 2:58 – 3:18.
 
-**Likely cause:** `AChrisGameMode::EndRound` calls `Client_OnRoundEnd` (which runs `DisableInput`) straight away, then `CleanUpDeadPlayers` after `DeathCleanupDelay`. That calls `ForceResetFromDeath` on dead players, which removes the death tag; `AChrisCharacter::DeathTagUpdated` then runs `AChrisPlayerCharacter::OnRespawn`, and `OnRespawn` calls `SetInputEnabledFromPlayerController(true)`. So input is switched back on after the round already turned it off. A player who was alive at round end never hits this.
+**What's meant to happen:** if you're dead when the round ends, `AChrisGameMode::CleanUpDeadPlayers` force-respawns you where you fell (`ForceResetFromDeath`). That part is intended, and the clip doubles as the "end of match" shot.
 
-- **Fix:** have `OnRespawn` only re-enable input while the round is active (e.g. check the controller's `bIsRoundActive`, or the match phase on the game state), or call `Client_OnRoundEnd` again after the clean-up.
-- **Skeletons gone at match end:** check whether `EndMatch` returns the skeletons to the pool on purpose. After a normal round end (1:49 in the same video) they stay standing.
-- **Test:** die a moment before the round timer runs out (or before the last flag falls) and try to move after the banner.
+**The bug:** after that respawn you can still move and attack behind the MATCH LOST / BLUE TEAM TRIUMPH banners. `EndRound` calls `Client_OnRoundEnd` (which runs `DisableInput`) straight away, and `CleanUpDeadPlayers` runs later, after `DeathCleanupDelay`. Removing the death tag triggers `AChrisCharacter::DeathTagUpdated` → `AChrisPlayerCharacter::OnRespawn`, which calls `SetInputEnabledFromPlayerController(true)`, so input comes back on after the round turned it off. A player who was alive at round end never hits this.
+
+- **Fix:** keep the forced respawn, but only re-enable input in `OnRespawn` while the round is active (e.g. the controller's `bIsRoundActive`, or the match phase on the game state). Or call `DisableInput` again at the end of `CleanUpDeadPlayers`.
+- **Skeletons gone at match end:** check whether `EndMatch` returns the skeletons to the pool on purpose. After a normal round end (1:49 in WorkingMatch) they stay standing.
+- **Test:** die a moment before the last flag falls, and try to move after the banner.
