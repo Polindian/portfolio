@@ -65,6 +65,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Check volumes survive a level change:** set Music to 20%, travel menu → lobby → arena, confirm it stays at 20% (see "Audio: volumes after travel").
 - **Backend: lock down /Session and /SessionCancel** (anyone can start or cancel servers), and protect the server secret (plain HTTP). See "Online backend findings".
 - **Backend: port race, in-memory session list, unused /Sessions filter, Flask dev server, stale -DevAuthCred in launchTwoClients.bat.** See "Online backend findings".
+- **Upgrade glow vs cost:** make the ability icon's upgrade glow only show when you can afford the next level (points ≥ level + 1) and the ability isn't maxed (see "Ability upgrades" below).
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -664,3 +665,12 @@ Commit 2acb29a ("Fixed menu sounds ignoring volume sliders") lists "Reapplied sa
 - **Stale launch script:** `launchScripts/launchTwoClients.bat` still passes `-DevAuthCred=Chris1/Chris2`, but the DevAuth login path was removed in 9f2ad9a. Update the script (or restore a dev-only login path for two-client tests).
 - **Large class:** `UChrisGameInstance` (~950 lines) mixes login, sessions, server lifecycle, HTTP and leaderboard. Split into a login service, session service and coordinator client (e.g. game instance subsystems).
 - **Leaderboard sort in Python:** `GetLeaderboard` reads every row then sorts; fine now, but at scale use SQL `ORDER BY` + `LIMIT 100` (with computed win rate and K/D columns).
+
+
+## Ability upgrades (2026-12-22)
+
+Found while recording: heavy abilities couldn't be upgraded in the match, which looked like a cooldown block. There is no cooldown check: `UChrisAbilitySystemComponent::Server_UpgradeAbilityWithID` charges `Level + 1` points (0→1 costs 1, 1→2 costs 2, …), so with one point only an unlearned ability can be bought.
+
+- **Glow shows when you can't afford it:** `UAbilityGauge::UpgradePointUpdated` lights the upgrade glow whenever `UpgradePoint > 0`, so it promises an upgrade the server will refuse. Fix: compare against `Spec->Level + 1`, and re-check when the ability levels up.
+- **Max-level glow is overwritten:** in the same function, the max-level branch sets the parameter to 0, then the next line sets it back to `HasUpgradePoint ? 1 : 0`, so a level-4 ability still glows. Fix: `return` after the max-level set (or fold it into one condition).
+- **No feedback on a refused upgrade:** the server just returns. Consider a "not enough points" sound or a shake on the icon.
