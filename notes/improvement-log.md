@@ -67,6 +67,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Backend: port race, in-memory session list, unused /Sessions filter, Flask dev server, stale -DevAuthCred in launchTwoClients.bat.** See "Online backend findings".
 - **Upgrade glow vs cost:** make the ability icon's upgrade glow only show when you can afford the next level (points ≥ level + 1) and the ability isn't maxed (see "Ability upgrades" below).
 - **Input after dying at round end:** stop the dead-player clean-up from re-enabling input once the round is over, then re-record the WorkingMatch 4:25 – 4:50 moment as the "after" clip (see "Input comes back after dying at round end" below).
+- **Upgrade points per level:** decide how many points each level gives, since with 1 per level and "cost = level being bought" no ability can reach level 4 in a match (see "Upgrade points vs upgrade cost" below).
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -688,3 +689,16 @@ Found while recording: heavy abilities couldn't be upgraded in the match, which 
 - **Fix:** keep the forced respawn, but only re-enable input in `OnRespawn` while the round is active (e.g. the controller's `bIsRoundActive`, or the match phase on the game state). Or call `DisableInput` again at the end of `CleanUpDeadPlayers`.
 - **Skeletons gone at match end:** check whether `EndMatch` returns the skeletons to the pool on purpose. After a normal round end (1:49 in WorkingMatch) they stay standing.
 - **Test:** die a moment before the last flag falls, and try to move after the banner.
+
+
+## Upgrade points vs upgrade cost (2026-12-22)
+
+Found while recording: Smash can't reach level 4 in a match.
+
+- **What the code does:** `UChrisAbilitySystemComponent::ExperienceUpdated` adds `NewLevel - CurrentLevel` points, so **1 point per level**. Commit c0b5123 (16 Oct, "Fixed upgrades points…") changed the **cost** to the level being bought (1, 2, 3, 4) but didn't change how many points a level gives.
+- **The maths:** one ability to level 4 costs 1 + 2 + 3 + 4 = **10 points**, so you'd need hero level 11. All four abilities maxed is 40 points. In the recordings a match ends around hero level 6–7 (5–6 points).
+- **Options:**
+  - **Points = the level reached** (the plan I remembered): level 2 gives 2, level 3 gives 3… By level 7 that's 2+3+4+5+6+7 = 27 points: enough to max two abilities and part of a third. In `ExperienceUpdated`, loop from `CurrentLevel + 1` to `NewLevel` and add each level number (a jump of two levels at once still pays both).
+  - **2 points per level:** 12 points by level 7, enough for one maxed ability plus a bit.
+  - **Back to a flat cost of 1:** simplest, but upgrades stop feeling like a choice.
+- **Also check:** the same commit says "Upgrade glow checks the next level's cost", but `UAbilityGauge::UpgradePointUpdated` at v0.9.0 still tests `NewValue > 0` (see "Ability upgrades" above). Check whether the widget Blueprint overrides it, or whether that change was lost.
