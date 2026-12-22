@@ -142,6 +142,11 @@ if (!IdentityPtr->Login(0, FOnlineAccountCredentials(Type, Id, Token)))
   <figcaption>One click starts a real server in the cloud. The client invents a GUID, the coordinator hands it to the new server, the server advertises it on EOS, and the client searches EOS for exactly that GUID.</figcaption>
 </figure>
 
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/OB3-UI5_browser-join.jpg" aria-label="The second client finds the lobby in the server browser and joins it."><source src="../../media/clips/OB3-UI5_browser-join.mp4" type="video/mp4"></video>
+  <figcaption>The second client finds the lobby in the server browser and joins it.</figcaption>
+</figure>
+
 #### What it does
 
 On the multiplayer page, a player can **create a lobby** by typing a name, or **join one** from the server browser.
@@ -440,6 +445,11 @@ The `"ended"` report goes **first**, because every path below it ends with `Requ
 <figure class="diagram">
   <a href="../../diagrams/ob-leaderboard.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ob-leaderboard.svg" alt="How match results reach the leaderboard. Writing, where the server sends results once at match end: 1, AChrisGameState SubmitMatchResultsToLeaderboard runs with the winning team, on the server only, once, and never in the practice arena; 2, SeedStatsForAllPlayers makes sure every player has a row, because a player with no kills still needs their win or loss counted, while leavers have already sent theirs; 3, MakePlayerResult builds each player's JSON with their PUID, name, kills, deaths and whether they won, where the PUID is the Product User ID, which stays the same even if names change; 4, PostResultsToCoordinator sends it with an X-Server-Secret header taken from the server's command line, and its reply lambda doesn't capture this. Storing, trust nothing and add it up: 5, HasSecret checks the sender with hmac compare_digest, refusing a wrong or missing secret with 403, and an unset secret rejects everything rather than accepting an empty one; 6, ParseMatchPlayer checks every row for the right types, kills and deaths from 0 to 999, and cuts the name to 12 characters, skipping a bad row rather than the whole match; 7, RecordMatch uses an insert with on conflict do update, so a player's first match makes their row and later ones add on, with the name overwritten. Reading, and the leaver rule: 8, GET /Leaderboard calls GetLeaderboard, which sorts by wins, then win rate, then K/D, and returns the top 100 rows already sorted; 9, the client's FetchLeaderboard and LeaderboardFetched broadcast OnLeaderboardFetched, and the overlay fills its rows with gold, silver and bronze on top. Leaving counts as a loss: SubmitLeaverLoss sends a loss the moment a player leaves, with their kills and deaths so far, and after the result is in, leaving is free." /></a>
   <figcaption>Results go from the match server to the coordinator once, with a secret, and are added to each player's lifetime row in SQLite. The client only ever reads.</figcaption>
+</figure>
+
+<figure class="media">
+  <a href="../../media/shots/OB6_match-stats-both.jpg" target="_blank" rel="noopener"><img src="../../media/shots/OB6_match-stats-both.jpg" alt="Two clients side by side, each showing the Match MVP and Match Stats panels with a Leave Match button." loading="lazy" /></a>
+  <figcaption>Match stats on both clients at the end of a match.</figcaption>
 </figure>
 
 #### What it does

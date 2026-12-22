@@ -9,6 +9,8 @@ export const SITE = {
   linkedin: 'https://www.linkedin.com/in/christopher-naglik-446215245/',
   github: 'https://github.com/Polindian',
   steam: '', // fill when the store page is live
+  // Local trailer file in public/ (e.g. 'media/trailer.mp4'); used when there's no YouTube ID
+  trailerFile: '',
   trailerYouTubeId: '', // e.g. 'dQw4w9WgXcQ'
 };
 

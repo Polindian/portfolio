@@ -27,6 +27,11 @@ status: draft
   <figcaption>Every sound in the game goes through one subsystem, by gameplay tag. Which file plays, how loud, and how it fades with distance all live in one data asset.</figcaption>
 </figure>
 
+<figure class="media">
+  <a href="../../media/shots/AU2_sound-library.jpg" target="_blank" rel="noopener"><img src="../../media/shots/AU2_sound-library.jpg" alt="The DA_SoundLibrary data asset with rows for audio.world.skeleton.scream, audio.world.skeleton.death, audio.ambience.multiplayerwind and audio.ui.banner, each with Sound, Volume Multiplier, Pitch Multiplier, Attenuation and Concurrency." loading="lazy" /></a>
+  <figcaption>Rows from DA_SoundLibrary: each tag names a sound, its volume and pitch, attenuation and concurrency.</figcaption>
+</figure>
+
 #### What it does
 
 Any code in the game can play a sound with one line, naming it by a gameplay tag instead of a sound file, for example `Audio->Play2D(ChrisGameplayTags::Audio_UI_Confirm)`. That covers menus, the shop, combat, skeletons, flags and music. Which sound file that tag plays, and its volume, pitch, how it fades with distance and how many copies may play at once, is set in one **sound library** asset in the editor. I can swap a sound, or rebalance the whole mix, without touching code or recompiling.
@@ -111,6 +116,11 @@ It tries the exact tag, then its parent, then its parent's parent. At the top, `
 <figure class="diagram">
   <a href="../../diagrams/audio-lowhealth.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/audio-lowhealth.svg" alt="A worked example of the low-health heartbeat. The rule, in HealthUpdated on the player's own machine only: from 0 to 30 percent health is the start zone, where a loop starts if none is playing; 30 to 35 percent is a gap where nothing changes; 35 to 100 percent is the stop zone, where a playing loop stops; it also stops at 0 health or while the dead tag is on. One life with 1000 maximum health: at full health and after a hit to 40 percent, the stop branch runs with nothing to stop, and loop and vignette are off. A hit to 28 percent: start zone with no loop, so PlayLooping2D starts it, and the vignette is on at 0.35. A hit to 15 percent: the loop is already set, so it is skipped and the same loop plays on; vignette 0.65. A heal to 32 percent: in the gap, no branch runs, so the loop keeps playing, but the vignette, which has no gap, turns off. A hit to 29 percent: already set, skipped; vignette 0.32. A heal to 36 percent: stop zone, the loop is stopped, destroyed and the pointer set to null. Hits to 20 percent: the pointer is null again, so a new loop starts; vignette 0.53. The killing blow to 0: stopped, and DeathTagUpdated also stops it. Respawn: health is refilled in steps under the dead tag, so it stops and never starts. Vignette strength is a blend from 0.3 to 1.0 as health goes from 30 percent to 0. Why each check is there: the null check stops a new loop starting on every hit or heal, which would lose the old pointer and leave a heartbeat nobody can stop; the 30 to 35 percent gap stops health bouncing around 30 percent from restarting the heartbeat each time; the dead-tag check stops a blip during respawn; and the locally controlled check means only the player's own machine plays their heartbeat, because every machine receives every character's health." /></a>
   <figcaption>The low-health loop through one life: it starts under 30%, keeps going through the 30–35% gap, and only stops above 35%, on death or during respawn.</figcaption>
+</figure>
+
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/GC7-AU5_elixir-heartbeat.jpg" aria-label="In game: below 30% the heartbeat and red edges start; the Elixir heals above 35% and both stop."><source src="../../media/clips/GC7-AU5_elixir-heartbeat.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>In game: below 30% the heartbeat and red edges start; the Elixir heals above 35% and both stop.</figcaption>
 </figure>
 
 Under 30% health, the player hears a heartbeat loop and the screen edges go red. It's the clearest example of a loop the caller owns, and the details are easy to get wrong, so here it is in full. It lives in [`UChrisAbilitySystemComponent::HealthUpdated`](code:UChrisAbilitySystemComponent::HealthUpdated), which the ability system calls **every time the health attribute changes**: every hit, every heal, and each step of a respawn.
@@ -268,6 +278,11 @@ I could have sent a `NetMulticast` RPC ("play the death sound") from the server 
   <figcaption>Two ways a sound lands at exactly the right moment: a marker on an animation, or a gameplay cue from an effect. Both pick "only mine" or "everyone near it" with the same dropdown.</figcaption>
 </figure>
 
+<figure class="media">
+  <a href="../../media/shots/AU3_montage-notifies.jpg" target="_blank" rel="noopener"><img src="../../media/shots/AU3_montage-notifies.jpg" alt="The montage editor for AM_ChrisRightStab with notify tracks: Targetting with AN_SendTargetGroup, ComboChange, Audio with audio.player.attack.swoosh, and three sword trail tracks." loading="lazy" /></a>
+  <figcaption>AM_ChrisRightStab: the Audio track's sound notify sits on the swing, next to the hit-detection and trail notifies.</figcaption>
+</figure>
+
 #### What it does
 
 Sword swooshes, attack grunts, rolls and skill sounds play on the exact frame of the animation: as the blade moves, not when the button is pressed. Hit grunts, consumables and projectile impacts play the moment the effect lands. All three heroes share the same montages, but each one grunts in their own voice. All of this is set up in the editor: I drop a marker on a montage or pick a cue, choose a tag and a mode, and no code changes.
@@ -386,6 +401,16 @@ if (!Pawn || !Pawn->IsLocallyControlled() || !Pawn->IsPlayerControlled()) { retu
   <figcaption>Every long loop has one owner that starts it, keeps it and stops it. The arena track is timed so its drop lands on FIGHT.</figcaption>
 </figure>
 
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/AU1_countdown-music-drop.jpg" aria-label="The countdown into FIGHT, with the arena track&#x27;s drop landing on it."><source src="../../media/clips/AU1_countdown-music-drop.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>The countdown into FIGHT, with the arena track's drop landing on it.</figcaption>
+</figure>
+
+<figure class="media">
+  <figcaption>The arena theme, which I composed: the full track.</figcaption>
+  <audio controls preload="none" src="../../media/audio/arena-theme.mp3"></audio>
+</figure>
+
 #### What it does
 
 Each part of the game has its own sound bed: menu music, pre-match music in the lobby, wind on the multiplayer page, a loop under the loading screen, arena ambience from the shop phase onwards, and the arena track during each round.
@@ -482,6 +507,17 @@ Because it's **state** (a fact the server keeps sending), a player who joined la
   <a href="../../diagrams/audio-mix.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/audio-mix.svg" alt="How volume settings and the death muffle work, in ten numbered steps. A slider, from drag to next launch: 1, dragging the music slider calls HandleMusicVolumeChanged, which calls SetMusicVolume, clamped from 0 to 1, then PlayVolumeTick, at most once per tick interval; 2, ApplyVolumeSettings runs the ApplyBus lambda, which captures World by reference and calls SetGlobalBusMixValue with the bus, the volume and a 0.1 second fade, so you hear it straight away; 3, when the panel closes, ApplySettings saves the Config properties to GameUserSettings.ini in the Saved folder; 4, on the next launch, a line in DefaultEngine.ini makes the engine create UChrisGameUserSettings and read the ini back, then the subsystem's Initialize calls ApplyVolumeSettings. How one number reaches every sound: 5, three control buses, CB_Master, CB_Music and CB_SFX, each one number from 0 to 1, a volume knob that sounds are plugged into; 6, sound classes, SC_Master over SC_Music, SC_Ambience and SC_SFX, which has UI, Player and World, and each class lists its own buses because modulation ignores the class tree; 7, every sound has a sound class, so it follows that class's buses, including sounds that start after the slider moved. The death muffle, only on the music submix: 8, when you die, SetMusicDeathEffect true swaps SM_Music's effect chain to SFX_DeathFilter, a low-pass filter, faded in over 1.5 seconds; 9, when you respawn, SetMusicDeathEffect false swaps to SFX_OpenFilter, a chain that changes nothing, over 1.5 seconds, never clearing the override, which fades to silence first; 10, effects are untouched, because only music is mixed through SM_Music, so hits, kills and flags stay clear and you still hear the fight while dead. A submix is a channel sounds are mixed through before the speakers, and an effect chain is the effects applied to everything in that channel. Volume is a bus, how loud; the muffle is a submix effect, how it sounds; neither touches a single sound." /></a>
   <figcaption>Three sliders become three bus values, saved between launches. The death muffle is an effect on the music's channel only.</figcaption>
 </figure>
+
+<div class="media-grid">
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/AU8_volume-sliders.jpg" aria-label="Dragging the Master, SFX and Music sliders while the menu music plays."><source src="../../media/clips/AU8_volume-sliders.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>Dragging the Master, SFX and Music sliders while the menu music plays.</figcaption>
+</figure>
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/GC16-AU6_death-muffle.jpg" aria-label="The death muffle: the music goes hollow while the effects stay clear, then clears on respawn."><source src="../../media/clips/GC16-AU6_death-muffle.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>The death muffle: the music goes hollow while the effects stay clear, then clears on respawn.</figcaption>
+</figure>
+</div>
 
 #### What it does
 

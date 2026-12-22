@@ -27,6 +27,11 @@ status: draft
   <figcaption>The controller gives the skeleton eyes and a team, the behaviour tree decides what to do from the notes on its blackboard, and the brain is paused whenever the body can't act.</figcaption>
 </figure>
 
+<figure class="media">
+  <a href="../../media/shots/AI2_bt-skeleton.jpg" target="_blank" rel="noopener"><img src="../../media/shots/AI2_bt-skeleton.jpg" alt="The BT_Skeleton behaviour tree: a selector with Update Goal, Check Combat Mode and Tactical Position services, branches for dodging, moving to the target and SendInputToAbilitySystem, and a spread-position move." loading="lazy" /></a>
+  <figcaption>BT_Skeleton: three services on the root selector, then dodge, move to target, attack.</figcaption>
+</figure>
+
 #### What it does
 
 Every skeleton is run by its own AI controller: a brain that lives only on the server. The brain sees enemies within 1000 units in almost every direction, keeps chasing them up to 2000 away, and remembers someone who disappears for 5 seconds. Every fraction of a second it decides one of three things: get out of a heavy attack, chase and hit its target, or go to its team's flag and take a spot there. When the skeleton dies, is stunned or knocked back, or the round ends, the brain is paused so the body stays still.
@@ -150,6 +155,11 @@ The numbers match the diagram.
 <figure class="diagram">
   <a href="../../diagrams/ai-services.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-services.svg" alt="The three behaviour tree services in eleven numbered steps. Update Goal, every 0.4 to 0.6 seconds, decides which flag: 1, CacheFlags finds the three flags once with an actor iterator, team 0's base being zone 1 and team 1's zone 3; 2, if two flags are captured the skeleton goes to the last one, and if one is captured it prefers mid, otherwise the base that needs it most; 3, with none captured it defends its base if the enemy has 50 percent or more there, goes to mid if locked to it, locks to mid if the enemy has 50 percent or more there, and otherwise goes to its own base; 4, if the chosen flag already has the ceiling of 80 percent of living skeletons going to it, counted by CountAlliesAssignedTo, GetSecondaryGoal picks another, and the result is written to Goal. Check Combat Mode, every 0.25 to 0.35 seconds: 5, CheckForAoEDanger looks for a seen enemy with a heavy-attack ability running, the danger zone being the larger of the smash and stun radius plus 250; 6, the escape point is away from that enemy at the danger zone plus 100, written to bMustDodge and DodgeLocation; 7, inside a zone with a capture-rate lead of 4 or more and the target outside, bShouldMoveToTarget is set false; 8, ScoreTarget gives up to 500 for distance, 200 for a hero, 400 for standing on a flag, 300 for low health and 80 per level, re-checking every 2 seconds and switching only if 150 better, written to Target. Tactical Position, every 0.25 to 0.35 seconds: 9, inside the zone with no target, GetSpreadSlot sorts allies in the zone by unique ID, uses the skeleton's place as its slot and stands on a ring at 0.6 times the zone radius; 10, outside the zone, GetConsistentOffset uses a random stream seeded with the unique ID to give the same angle and a 75 to 250 distance every tick; 11, the spot is written to SpreadPosition, which branch 11 of the tree walks to. The server ticks each skeleton one after another, so skeletons read teammates' goals from their last decisions; sticky decisions stop flicker; and random deviation spreads the work across frames." /></a>
   <figcaption>Three services keep the skeleton's notes up to date: which flag, whether to dodge, stay or chase, who to fight, and exactly where to stand.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/AI4_skeletons-hold-flag.jpg" aria-label="Skeletons that have taken a flag stay on it instead of chasing."><source src="../../media/clips/AI4_skeletons-hold-flag.mp4" type="video/mp4"></video>
+  <figcaption>Skeletons that have taken a flag stay on it instead of chasing.</figcaption>
 </figure>
 
 #### What it does
@@ -286,6 +296,17 @@ Every skeleton builds its own list, so they all have to agree on the order. If t
   <figcaption>Skeletons are built on the same ability system as heroes: the same stats, the same combo ability, the same hit pipeline and the same death, set up differently through a data asset.</figcaption>
 </figure>
 
+<div class="media-grid">
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/AI6_skeletons-hit-you.jpg" aria-label="Skeletons attack with the same abilities and hit reactions as heroes."><source src="../../media/clips/AI6_skeletons-hit-you.mp4" type="video/mp4"></video>
+  <figcaption>Skeletons attack with the same abilities and hit reactions as heroes.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC11-AI5_smash-level1.jpg" aria-label="Smash into a crowd."><source src="../../media/clips/GC11-AI5_smash-level1.mp4" type="video/mp4"></video>
+  <figcaption>Smash into a crowd.</figcaption>
+</figure>
+</div>
+
 #### What it does
 
 Skeletons fight with the same systems as the heroes. They have health and armour, swing a two-hit sword combo, take knock-backs from a smash, and die and drop experience and souls for the hero who killed them. A skeleton's hit on a hero goes through exactly the same damage, armour and hit-reaction code as a hero's hit on a skeleton.
@@ -388,6 +409,11 @@ The lambda copies a **weak** pointer, not the raw `NewPawn` pointer. Half a seco
 <figure class="diagram">
   <a href="../../diagrams/ai-spawning.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ai-spawning.svg" alt="How skeletons are spawned and reused, in ten numbered steps. Start: 1, at round start the game mode's StartAllAISpawning goes through every barrack with an actor iterator, works out players per team as at least one and half the players, and in practice runs only enemy barracks with a fixed group size; 2, StartSpawning sets the group size to players per team times skeletons per player, spawns the first group straight away and starts a repeating 6 second timer. Each group, in SpawnNewGroup, reusing ready bodies first: 3, a claimed list, a TSet that starts empty on every call, records bodies handed out in this call so they are skipped; 4, GetNextSpawnSpot goes round the 15 spots in turn, skipping any where IsSpawnSpotOccupied finds a skeleton within 120 units measured flat; 5, GetNextAvailableSkeleton returns a body that IsReadyForReuse says has been dead 4 seconds or more and that isn't in the claimed list, or none, which ends the loop; 6, the body is claimed, moved to the spot and activated, and the loop repeats until the group is full. If there weren't enough ready bodies: 7, SpawnNewSkeletons snaps the spot to the ground, spawns a skeleton deferred, sets its team before finishing the spawn so BeginPlay and possession see it, and adds it to the pool; 8, Activate resets walking, collision, the mesh and the materials, removes the dead tag so the brain restarts, and puts the saved spawn spot back last. Round end: 9, StopAllAISpawning stops every barrack's timer and the brains are paused; 10, while the screen is black DestroyAllAI destroys every skeleton and empties the pool, so the next round starts clean. Why pool: five per group every 6 seconds for five minutes is about 250 skeletons per barrack, but with the pool only the living and recently dead exist at once; bodies are reused only 4 seconds after death so the death animation and dissolve have finished, and the claimed list stops one body being handed out twice." /></a>
   <figcaption>Each barrack sends a group every 6 seconds, waking dead skeletons from its pool first and only spawning new ones for the rest.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/AI1_wave-spawns.jpg" aria-label="A wave spawning as the round starts and heading for the flags."><source src="../../media/clips/AI1_wave-spawns.mp4" type="video/mp4"></video>
+  <figcaption>A wave spawning as the round starts and heading for the flags.</figcaption>
 </figure>
 
 #### What it does

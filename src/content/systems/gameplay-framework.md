@@ -31,6 +31,11 @@ status: draft
   <figcaption>Which classes exist on which machine, and how they talk to each other.</figcaption>
 </figure>
 
+<figure class="media">
+  <a href="../../media/shots/GF2_world-settings-gamemode.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GF2_world-settings-gamemode.jpg" alt="Unreal World Settings panel with GameMode Override set to ChrisGameMode_BP and its classes listed: Christos_BP, HUD, ChrisPlayerController, ChrisGameState, ChrisPlayerState and BP_ReplayCamera." loading="lazy" /></a>
+  <figcaption>The arena map's World Settings: one game mode override sets the pawn, HUD, controller, game state, player state and spectator classes.</figcaption>
+</figure>
+
 #### What it does
 
 Champions Arena runs on a dedicated server. Each class in Unreal's gameplay framework has one job, and exists only on the machines that need it:
@@ -69,6 +74,21 @@ Going the other way, the server uses `Client_` RPCs on each controller for one-o
   <figcaption>Each map picks its rules, its controller and its UI.</figcaption>
 </figure>
 
+<div class="media-grid three">
+<figure class="media">
+  <a href="../../media/shots/GF3_1_menu.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GF3_1_menu.jpg" alt="The multiplayer menu page with Create Lobby, Tutorial Book, Leaderboards and Practice Arena and the sessions panel." loading="lazy" /></a>
+  <figcaption>Multiplayer page</figcaption>
+</figure>
+<figure class="media">
+  <a href="../../media/shots/GF3_2_lobby.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GF3_2_lobby.jpg" alt="The lobby with red and blue team slots and a Ready Up button." loading="lazy" /></a>
+  <figcaption>Lobby</figcaption>
+</figure>
+<figure class="media">
+  <a href="../../media/shots/GF3_3_arena.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GF3_3_arena.jpg" alt="The arena before a round, the hero standing in front of the blue gate." loading="lazy" /></a>
+  <figcaption>Arena</figcaption>
+</figure>
+</div>
+
 #### What it does
 
 Each of the three maps runs with its own Game Mode and its own Player Controller, so the menu, the lobby and the arena only ever load the rules, input and UI they need.
@@ -105,6 +125,16 @@ The main menu and lobby controllers both inherit from [`AMenuPlayerController`](
 <figure class="diagram">
   <a href="../../diagrams/framework-match-phases.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/framework-match-phases.svg" alt="Match phases in ten numbered steps, each with the function that runs it: PostLogin while waiting for players, StartLoadingHold, then a loop of StartRoundIntro, StartCountdown, StartRound, EndRound, StartTransitionToShop, StartShopPhase and StartTransitionToArena, back to the round intro. From EndRound, a team with two round wins goes to EndMatch." /></a>
   <figcaption>Every phase of a match. The gold loop repeats until a team has won two rounds.</figcaption>
+</figure>
+
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/GF4_match-montage.jpg" aria-label="One practice match, cut down: menu, round 1, countdown, fighting, round lost, shop, round 2, match end and match stats."><source src="../../media/clips/GF4_match-montage.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>One practice match, cut down: menu, round 1, countdown, fighting, round lost, shop, round 2, match end and match stats.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GF10_match-end-respawn.jpg" aria-label="Dead when the match ends: the clean-up force-respawns you where you fell before MATCH LOST. (You can still move afterwards; that&#x27;s a bug I&#x27;ve logged.)"><source src="../../media/clips/GF10_match-end-respawn.mp4" type="video/mp4"></video>
+  <figcaption>Dead when the match ends: the clean-up force-respawns you where you fell before MATCH LOST. (You can still move afterwards; that's a bug I've logged.)</figcaption>
 </figure>
 
 #### What it does
@@ -156,6 +186,16 @@ Because Unreal runs gameplay on one thread, two of these events never truly happ
 - **Checking for the match winner before the shop** – the last round goes straight to the result instead of into a shop nobody needs.
 
 ### Rounds, teams & scoring
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GF5_round-lost.jpg" aria-label="The round ends and the result banner comes up."><source src="../../media/clips/GF5_round-lost.mp4" type="video/mp4"></video>
+  <figcaption>The round ends and the result banner comes up.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GF6_shop-payout-both.jpg" aria-label="Two clients after the same round: the losing player starts the shop with more souls than the winner."><source src="../../media/clips/GF6_shop-payout-both.mp4" type="video/mp4"></video>
+  <figcaption>Two clients after the same round: the losing player starts the shop with more souls than the winner.</figcaption>
+</figure>
 
 #### What it does
 
@@ -243,6 +283,16 @@ The team is set on the player's controller, used to claim one of that team's sta
   <figcaption>The server decides everything about a flag; each player's PC only shows it.</figcaption>
 </figure>
 
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GF7_own-capture.jpg" aria-label="Capturing a flag on two clients (2× speed): the zone ring fills red until it&#x27;s taken."><source src="../../media/clips/GF7_own-capture.mp4" type="video/mp4"></video>
+  <figcaption>Capturing a flag on two clients (2× speed): the zone ring fills red until it's taken.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GF8_flag-influence.jpg" aria-label="Influence: alone on the flag the bar is all red (0 vs 3). Skeletons arrive, the count climbs to 8, the bar turns blue and the ring drains."><source src="../../media/clips/GF8_flag-influence.mp4" type="video/mp4"></video>
+  <figcaption>Influence: alone on the flag the bar is all red (0 vs 3). Skeletons arrive, the count climbs to 8, the bar turns blue and the ring drains.</figcaption>
+</figure>
+
 #### What it does
 
 Each of the three flags is a capture zone. Heroes and minions standing in it push it towards their team, heroes three times as hard as minions. A contested zone drains the other team's progress before it can build your own, and once a flag reaches 100% it is captured for the rest of the round. Every player sees all three zones' progress on their HUD, and a tug-of-war bar shows who is pushing harder in the zone they are standing in.
@@ -294,6 +344,16 @@ Around all of this, the Game Mode switches every flag on and subscribes to step 
 <figure class="diagram">
   <a href="../../diagrams/framework-hero-data.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/framework-hero-data.svg" alt="Hero data in twelve numbered steps, from registering heroes in the lobby to initialising the spawned hero in the arena. The table below lists the same steps with every function." /></a>
   <figcaption>A hero is data until the arena: the lobby only needs to show it, and only the server ever spawns it.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/UI8_hero-select-both.jpg" aria-label="Hero select on two clients: portraits, tooltips and the 3D preview all come from each hero&#x27;s data asset."><source src="../../media/clips/UI8_hero-select-both.mp4" type="video/mp4"></video>
+  <figcaption>Hero select on two clients: portraits, tooltips and the 3D preview all come from each hero's data asset.</figcaption>
+</figure>
+
+<figure class="media">
+  <a href="../../media/shots/GF9_character-definition.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GF9_character-definition.jpg" alt="The PA_CharacterDefinition data asset for Drogath in the Details panel: Character Name, Character Icon, Tool Tip Texture, Character Class Drogath_BP, Display Anim BP and two Display Weapons with sockets sword_right and sword_left." loading="lazy" /></a>
+  <figcaption>Drogath's character definition: name, icon, tooltip, class, display animation and the weapons for the preview.</figcaption>
 </figure>
 
 #### What it does

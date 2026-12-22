@@ -139,3 +139,14 @@ a.card:hover { border-color: var(--gold); text-decoration: none; }
 .diagram figcaption { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.5rem; }
 
 .diagram a { display: block; cursor: zoom-in; }
+
+/* Gameplay clips and screenshots */
+.media { margin: 0 0 1.5rem; }
+.media video, .media img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #000; }
+.media figcaption { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.5rem; }
+.media .sound { color: var(--gold); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 0.4em; }
+.media-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 0 0 1.5rem; }
+.media-grid.three { grid-template-columns: repeat(3, 1fr); }
+.media-grid .media { margin: 0; }
+.media audio { width: 100%; margin-top: 0.4rem; }
+@media (max-width: 760px) { .media-grid, .media-grid.three { grid-template-columns: 1fr; } }

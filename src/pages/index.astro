@@ -16,11 +16,11 @@ const format = [
 ];
 
 const phases = [
-  { name: 'Hero select', text: 'Pick a champion and a team in the lobby.' },
-  { name: 'Countdown', text: '10 seconds to get ready.' },
-  { name: 'Round', text: 'Five minutes to fight and capture flags.' },
-  { name: 'Round result', text: 'The server decides the winner and pays out souls.' },
-  { name: 'Shop', text: '60 seconds to spend souls on upgrades and items.' },
+  { name: 'Hero select', text: 'Pick a champion and a team in the lobby.', img: 'H4_1_hero-select' },
+  { name: 'Countdown', text: '10 seconds to get ready.', img: 'H4_2_countdown' },
+  { name: 'Round', text: 'Five minutes to fight and capture flags.', img: 'H4_3_fight' },
+  { name: 'Round result', text: 'The server decides the winner and pays out souls.', img: 'GF5_round-lost' },
+  { name: 'Shop', text: '60 seconds to spend souls on upgrades and items.', img: 'H4_5_shop-bladed-edge' },
 ];
 
 const tiebreaks = [
@@ -75,7 +75,7 @@ const champions = [
     <h2>The match loop</h2>
     <ol class="loop">
       {phases.map((p, i) => (
-        <li><span class="n">{i + 1}</span><b>{p.name}</b><span class="t">{p.text}</span></li>
+        <li><img class="shot" src={`${base}/media/shots/${p.img}.jpg`} alt={`${p.name} in Champions Arena`} loading="lazy" /><span class="n">{i + 1}</span><b>{p.name}</b><span class="t">{p.text}</span></li>
       ))}
     </ol>
     <p class="repeat">↻ Steps 2–5 repeat until a team has won 2 rounds, then everyone sees match stats and the leaderboard updates.</p>
@@ -98,6 +98,7 @@ const champions = [
         <div><dt>50</dt><dd>souls to the winning team</dd></div>
       </div>
       <p class="dim">Losing a round buys a bigger upgrade in the shop, which keeps matches close instead of snowballing.</p>
+      <img class="shot wide" src={`${base}/media/shots/GF6_shop-payout-both.jpg`} alt="Two clients in the shop after the same round: the losing player has more souls than the winner." loading="lazy" />
       <p class="built">Built in: <a href={sys('gas-and-combat')}>GAS & Combat</a></p>
     </div>
   </section>
@@ -147,6 +148,8 @@ const champions = [
     background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem;
   }
   .loop li:nth-child(n + 2):nth-child(-n + 5) { border-color: rgba(217, 164, 65, 0.45); }
+  .shot { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); margin-bottom: 0.4rem; }
+  .shot.wide { aspect-ratio: auto; margin-top: 0.8rem; }
   .loop .n { font-family: var(--font-mono); color: var(--gold); font-size: 0.85rem; }
   .loop .t { color: var(--text-dim); font-size: 0.9rem; line-height: 1.45; }
   .repeat {

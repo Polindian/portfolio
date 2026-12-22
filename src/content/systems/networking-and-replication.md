@@ -24,6 +24,11 @@ status: draft
   <figcaption>The server decides, the owning client predicts, and every machine runs the same code with the personal and cosmetic parts gated.</figcaption>
 </figure>
 
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/NW1-GC15_pvp-both.jpg" aria-label="One fight on two clients at once: each screen shows the same server-decided result."><source src="../../media/clips/NW1-GC15_pvp-both.mp4" type="video/mp4"></video>
+  <figcaption>One fight on two clients at once: each screen shows the same server-decided result.</figcaption>
+</figure>
+
 #### What it does
 
 The game runs on a dedicated server, so no player is the host. The server is the only machine that changes the rules: damage, deaths, rewards, purchases, levelling and the match itself. Clients send it what the player wants to do and show the result. Two styles sit side by side. Menu actions like buying from the shop wait for the server's answer, because a short wait there is invisible. Combat doesn't wait: a player's own abilities and movement start instantly on their machine and the server checks them a moment later.
@@ -83,6 +88,16 @@ The numbers match the diagram.
 <figure class="diagram">
   <a href="../../diagrams/net-props-rpcs.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/net-props-rpcs.svg" alt="Replicated properties and RPCs in fourteen numbered steps. State: 1, GetLifetimeReplicatedProps registers each property and says who receives it and when its OnRep runs; 2, only the server changes it, for example AddDeath or SetArenaAmbienceActive; 3, it arrives at the next network update only if it differs from the last value sent, and late joiners receive the current value; 4, the client's OnRep reacts, broadcasting match stats to the UI or starting the ambience loop. Attributes take the same path into GAS: 5, OnRep_Health runs after the number is already copied; 6, GAMEPLAYATTRIBUTE_REPNOTIFY tells the ability system component the old and new value; 7, it re-applies any still-pending predicted change so bars don't flicker; 8, it fires the attribute-changed delegate that the health bars and HealthUpdated listen to. Messages: 9, Server RPCs such as Server_Purchase go from a client to the server, only on actors the client owns; 10, Client RPCs such as Client_OnRoundStart go from the server to one client; 11, all 36 RPCs are reliable; 12, there are no multicasts, because cosmetics travel through GAS montages and cues. Patterns: 13, OnRep never runs on the server, so setters call the same function themselves; 14, a counter that goes up for every reset can't be missed the way a bool flipped on and off can. A property holds lasting state that late joiners receive; an RPC is a moment that anyone not connected misses. The table below lists every function." /></a>
   <figcaption>Lasting state travels as replicated properties that every client reacts to; one-off moments travel as RPCs.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/NW3_round-banners-both.jpg" aria-label="The round result reaches both clients together: ROUND LOST on one, ROUND WON on the other."><source src="../../media/clips/NW3_round-banners-both.mp4" type="video/mp4"></video>
+  <figcaption>The round result reaches both clients together: ROUND LOST on one, ROUND WON on the other.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/NW3_match-end-both.jpg" aria-label="Match end: MATCH LOST / MATCH WON, then the same team banner on both screens."><source src="../../media/clips/NW3_match-end-both.mp4" type="video/mp4"></video>
+  <figcaption>Match end: MATCH LOST / MATCH WON, then the same team banner on both screens.</figcaption>
 </figure>
 
 #### What it does

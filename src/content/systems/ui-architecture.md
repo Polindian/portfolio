@@ -27,6 +27,17 @@ status: draft
   <figcaption>Pages swap inside one widget switcher while the screen is black; overlays are separate widgets drawn on top, and the menu behind them is frozen until they close.</figcaption>
 </figure>
 
+<div class="media-grid">
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/UI1_menu-tour.jpg" aria-label="The menus: intro credit, main menu and the settings overlay."><source src="../../media/clips/UI1_menu-tour.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>The menus: intro credit, main menu and the settings overlay.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/UI2_settings-overlay.jpg" aria-label="Settings opens as an overlay over the page and closes back to it."><source src="../../media/clips/UI2_settings-overlay.mp4" type="video/mp4"></video>
+  <figcaption>Settings opens as an overlay over the page and closes back to it.</figcaption>
+</figure>
+</div>
+
 #### What it does
 
 The main menu is one widget with several pages: the main page, multiplayer, story mode and login. Changing page fades the screen to black, swaps the page while nothing is visible, holds for a moment and fades back in, with the top button of the new page already highlighted. Everything that appears *over* a page is an overlay: settings, the leaderboard, the tutorial book, the "Joining session…" waiting screen and a reusable Yes/No or Continue pop-up. While an overlay is open the page behind it can't be clicked, and closing it puts the highlight back on the exact button that opened it. In a match the same idea is used with layers: the HUD at the bottom, then banners, match stats, the pause menu and the loading screen on top.
@@ -115,6 +126,17 @@ The clear is what makes each pop-up single-use. Without it, closing a "join fail
   <a href="../../diagrams/ui-widgets.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-widgets.svg" alt="Reusable widgets in fourteen numbered steps. The menu button: 1, meta BindWidget links the C++ variables MainButton, ButtonText, ButtonRetainer and RootSizeBox to widgets of the same name in the Blueprint, and a missing or misnamed one is a Blueprint compile error; 2, EditAnywhere gives every placed button its own label, width, height, font, glow material and sounds in the Details panel; 3, SynchronizeProperties runs in the editor too, applying the label, font and SizeBox size so the Designer preview is accurate; 4, NativeOnInitialized binds the click and hover events once per widget, not every time it is shown. One highlight for every device: 5, a mouse hover calls FocusButton(true), so the mouse only moves the focus; 6, the stick or arrow keys move focus through Slate; 7, when a page opens, code calls FocusButton() with no sound, leaving a note to skip the next focus sound; 8, NativeOnAddedToFocusPath plays the hover sound unless the note says skip and turns the glow on, and NativeOnRemovedFromFocusPath turns it off. The click: 9, HandleClicked plays the click sound first, while the button still exists; 10, then broadcasts OnMenuButtonClicked and the label version, which lets every virtual keyboard key share one handler. Settings rows: 11, SetVolume shows the saved value without broadcasting; 12, when the player moves the slider, NudgeVolume or HandleSliderChanged broadcasts OnVolumeChanged and settings saves it; 13, at full volume Right returns Unhandled so focus moves to the quality options; 14, a quality row only broadcasts its level, and the settings widget saves it and sets the tick on all three rows." /></a>
   <figcaption>One C++ menu button is placed everywhere; mouse, keyboard and controller all highlight it through focus; settings rows separate showing a value from changing it.</figcaption>
 </figure>
+
+<div class="media-grid">
+<figure class="media">
+  <a href="../../media/shots/UI3_menubutton-designer.jpg" target="_blank" rel="noopener"><img src="../../media/shots/UI3_menubutton-designer.jpg" alt="The MenuButton_WBP widget in the UMG Designer: a button with the text Button, and its hierarchy RootSizeBox, MainButton, ButtonRetainer, ButtonText." loading="lazy" /></a>
+  <figcaption>MenuButton_WBP in the UMG Designer.</figcaption>
+</figure>
+<figure class="media">
+  <a href="../../media/shots/UI3_menubutton-audio.jpg" target="_blank" rel="noopener"><img src="../../media/shots/UI3_menubutton-audio.jpg" alt="Details panel for Menu Button: Button Label, Hover Gradient Material M_HoverTexture, width 300, height 80, text colours, and Audio with Hovered Sound Tag audio.ui.navigate.main." loading="lazy" /></a>
+  <figcaption>Its exposed settings: label, hover material, size, colours and the hover and click sound tags.</figcaption>
+</figure>
+</div>
 
 #### What it does
 
@@ -230,6 +252,17 @@ The engine's `USlider::SetValue` is silent itself, so `SetVolume` can use it saf
   <figcaption>Fixed pages get explicit rules once; the multiplayer page is rewired on every change; keys the focused widget doesn't want travel up to a parent; grids are wired one line per item.</figcaption>
 </figure>
 
+<div class="media-grid">
+<figure class="media">
+  <a href="../../media/shots/UI_settings-keyboard.jpg" target="_blank" rel="noopener"><img src="../../media/shots/UI_settings-keyboard.jpg" alt="The settings overlay on the keyboard tab, listing movement, light attacks, heavy attacks, consumables and upgrading bindings." loading="lazy" /></a>
+  <figcaption>Rebindable keyboard and controller inputs in settings.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/UI9_tutorial-book.jpg" aria-label="Paging through the tutorial book."><source src="../../media/clips/UI9_tutorial-book.mp4" type="video/mp4"></video>
+  <figcaption>Paging through the tutorial book.</figcaption>
+</figure>
+</div>
+
 #### What it does
 
 Every menu in the game can be used without a mouse. Press a direction on a keyboard or controller and the highlight moves to the button you'd expect, wraps from the bottom of a list back to the top, never lands on a greyed-out button and never disappears. LB and RB switch settings tabs, B goes back or closes, and screens that change while you're on them, like the server list or the session-name bar, keep their navigation correct as they change.
@@ -326,6 +359,11 @@ The `+ 3` is there for LB on the first tab. Without it, the sum is −1, and in 
 <figure class="diagram">
   <a href="../../diagrams/ui-sessions.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/ui-sessions.svg" alt="Session search and the server browser in fifteen numbered steps. Create a lobby: 1, the first press of Create Lobby shows the name bar and focuses it, disables and dims Create Lobby, and rewires the page's navigation; 2, the bar's NativeOnPreviewKeyDown sees Enter or A before the bar button can turn them into a click, so Enter starts typing in the text box and A opens the on-screen keyboard; 3, when the name changes, OnSearchTextChanged calls NewSessionNameTextChanged, which enables Create Lobby when the name isn't empty and rewires navigation; 4, the second press checks the name is at most 12 characters and contains no blocked words, asks the game instance to create and join the session, and shows the waiting overlay with CREATING LOBBY and CancelSessionCreation bound to Cancel. On-screen keyboard: 5, OpenVirtualKeyboard creates it once, adds it at layer 10, freezes the menu, starts from the bar's text and focuses the home key next tick; 6, every key calls HandleKeyClicked with its label, X deletes, B cancels, it stops at its own limit of 20, and spaces can't start the name; 7, Done broadcasts the trimmed text, SetTextFromKeyboard sets the bar and broadcasts the change itself, and the menu checks the length and words again. The lobby list: 8, every 8 seconds the game instance searches and calls UpdateLobbyList; 9, it saves the session ID of the row with focus, then ClearChildren throws the old rows away; 10, it sorts the results by session ID so the order never shuffles, builds a new row per lobby, tints the selected one and remembers the focused one; 11, if the selected lobby has gone it clears the selection and disables Join, rewires navigation and refocuses the remembered row silently. Select, join, cancel: 12, SessionEntrySelected stores the ID, enables Join and tints exactly one row; 13, JoinSessionWithId starts the join and shows JOINING SESSION with CancelSessionJoin bound to Cancel; 14, B calls TriggerCancel, which presses the Cancel button, so whichever cancel is bound runs; 15, JoinSessionFailed shows a pop-up, returns to the list and restarts the search. Focus is where the controller highlight is; selected is the lobby Join will join; both are found again by session ID after every rebuild." /></a>
   <figcaption>Create a lobby with one two-stage button, type with a keyboard or an on-screen keyboard, and pick from a list that is rebuilt every 8 seconds without losing your place.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/OB3-UI5_browser-join.jpg" aria-label="The selected lobby keeps its place through a refresh, then the player joins."><source src="../../media/clips/OB3-UI5_browser-join.mp4" type="video/mp4"></video>
+  <figcaption>The selected lobby keeps its place through a refresh, then the player joins.</figcaption>
 </figure>
 
 #### What it does
@@ -532,6 +570,11 @@ The cost is that the ranking rules exist in two places, in C++ and in Python, so
   <figcaption>Every part of the HUD reads its starting value once, then listens to the ability system and only redraws when told; a cooldown runs from the commit event to two timers.</figcaption>
 </figure>
 
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/UI7_hud-live.jpg" aria-label="The HUD reacting live: health, mana and cooldowns."><source src="../../media/clips/UI7_hud-live.mp4" type="video/mp4"></video>
+  <figcaption>The HUD reacting live: health, mana and cooldowns.</figcaption>
+</figure>
+
 #### What it does
 
 During a match, the HUD shows your health and mana bars with their numbers, your stats (attack damage, armour, move speed, intelligence, strength), your level and experience, and one icon per ability. Each icon shows its mana cost, a sweep and countdown while it's on cooldown, how many times it has been levelled, a greyed-out look when you can't afford it, and a glow when you have an upgrade point to spend. A crosshair appears while you're aiming, and every other hero has a small health and mana bar over their head, green for teammates and red for enemies, with a yellow "damage trail" that shows how much they just lost.
@@ -686,6 +729,11 @@ The UI's job is to show what other systems already know and pass the player's ch
 
 ### The selected graphics option never showed a tick
 
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/UI11_graphics-tick.jpg" aria-label="Fixed: picking a graphics option moves the tick."><source src="../../media/clips/UI11_graphics-tick.mp4" type="video/mp4"></video>
+  <figcaption>Fixed: picking a graphics option moves the tick.</figcaption>
+</figure>
+
 - **Symptom** – in settings, none of Low, Medium or High was ever ticked, even after choosing one.
 - **Cause** – the settings read the current quality with Unreal's `GetOverallScalabilityLevel`, which returns −1 whenever the individual scalability settings don't exactly match a preset. Almost no real setup matches exactly, so no option ever matched.
 - **Fix** – the game stores the chosen quality itself in `UChrisGameUserSettings` and ticks from that value ([`RefreshQualityOptions`](code:USettingsWidget::RefreshQualityOptions)); new players start on Medium with it ticked.
@@ -713,6 +761,11 @@ The UI's job is to show what other systems already know and pass the player's ch
 - **Lesson** – every time a screen closes, decide where focus and input go next. "Nowhere" is a bug for controller players.
 
 ### The arena appeared for two seconds before the loading screen
+
+<figure class="media">
+  <a href="../../media/shots/UI10_loading-screen-hint.jpg" target="_blank" rel="noopener"><img src="../../media/shots/UI10_loading-screen-hint.jpg" alt="The loading screen over the arena with a hint at the bottom." loading="lazy" /></a>
+  <figcaption>The loading screen now covers the arena until every player has loaded.</figcaption>
+</figure>
 
 - **Symptom** – after hero selection, the arena flashed on screen for about two seconds before the loading screen covered it.
 - **Cause** – the loading screen was added by the player controller, but after seamless travel the new controller's `BeginPlay` runs about two seconds after the world is ready, so nothing could cover the arena in between.

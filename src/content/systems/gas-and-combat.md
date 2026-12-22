@@ -28,6 +28,11 @@ status: draft
   <figcaption>Every machine builds the ability system, only the server fills it, and the owning client presses it.</figcaption>
 </figure>
 
+<figure class="media">
+  <a href="../../media/shots/GC2_showdebug-abilitysystem.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GC2_showdebug-abilitysystem.jpg" alt="Unreal showdebug abilitysystem overlay listing owned tags such as stats.health.full and role.hero, and attributes such as Strength 18, AttackDamage 25, Armour 12, MaxHealth 230 with base 50, MaxMana 532, MoveSpeed 750, Level 1 and UpgradePoint 0." loading="lazy" /></a>
+  <figcaption>showdebug abilitysystem on Christos: owned tags, every attribute with its base value, and the level-stat effect adding to MaxHealth and MaxMana.</figcaption>
+</figure>
+
 #### What it does
 
 Every character in the game, heroes and skeleton minions alike, carries Unreal's Gameplay Ability System. It holds the character's attributes (health, mana, attack damage, armour), the effects acting on it, its gameplay tags and the abilities it can use. When a hero spawns, the server gives it base stats for that hero and its abilities: light attacks ready to use, heavy abilities waiting to be learnt, and passives like death that never need a key. Pressing an ability key finds the matching ability and tries to activate it, with the server deciding whether it really happens.
@@ -71,6 +76,11 @@ The numbers match the diagram.
 <figure class="diagram">
   <a href="../../diagrams/gas-levelling.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/gas-levelling.svg" alt="Levelling in numbered steps: XP from kills and flag zones changes the Experience attribute, the server works out the level and upgrade points, stats grow with level, and the owning client spends points on heavy abilities through a server RPC. The table below lists every function." /></a>
   <figcaption>XP only ever changes on the server. Everything a player sees, and every upgrade they ask for, goes through it.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC3_level-up.jpg" aria-label="A kill pushes the XP over the line: level up, max health and mana grow, and an upgrade point appears."><source src="../../media/clips/GC3_level-up.mp4" type="video/mp4"></video>
+  <figcaption>A kill pushes the XP over the line: level up, max health and mana grow, and an upgrade point appears.</figcaption>
 </figure>
 
 #### What it does
@@ -123,6 +133,17 @@ Each of these is a system in its own right, and each one switches on conditions 
   <figcaption>Only the animation crosses the network. Every machine flies its own swords, and one tag tells the attacks what's allowed.</figcaption>
 </figure>
 
+<div class="media-grid">
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC4_draw-sword.jpg" aria-label="Drawing the sword as the round starts."><source src="../../media/clips/GC4_draw-sword.mp4" type="video/mp4"></video>
+  <figcaption>Drawing the sword as the round starts.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC4_sheathe.jpg" aria-label="Sheathing it again."><source src="../../media/clips/GC4_sheathe.mp4" type="video/mp4"></video>
+  <figcaption>Sheathing it again.</figcaption>
+</figure>
+</div>
+
 #### What it does
 
 Every hero carries two swords on their back. Pressing equip throws them over the shoulders, holds them in the air for a moment, then snaps them into the hands; pressing it again sends them back to the sheaths. With swords out a hero can use their light combos, Stab and Thrust. With swords away they can Shoot instead. While the swords are in the air, no attack can start. Every player sees the same flight, and every round starts with swords sheathed.
@@ -168,6 +189,17 @@ The numbers match the diagram.
   <figcaption>The player's PC answers instantly; the server is the one that actually sells.</figcaption>
 </figure>
 
+<div class="media-grid">
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC5_shop-buy.jpg" aria-label="Buying items: the souls count drops and the item unlocks."><source src="../../media/clips/GC5_shop-buy.mp4" type="video/mp4"></video>
+  <figcaption>Buying items: the souls count drops and the item unlocks.</figcaption>
+</figure>
+<figure class="media">
+  <a href="../../media/shots/GC5_shop-double-down.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GC5_shop-double-down.jpg" alt="The shop screen with the skill tree cross, the Fleetfoot tooltip, ability upgrades and consumables." loading="lazy" /></a>
+  <figcaption>The shop between rounds: skill trees, ability upgrades and consumables.</figcaption>
+</figure>
+</div>
+
 #### What it does
 
 Between rounds the shop opens for 60 seconds. Players spend the souls they earned on 21 items: 12 skills in four trees, 4 premium ability upgrades, and 5 potions. Skills and upgrades are bought once and last the whole match. Potions go into a five-slot inventory to be used in the arena. The shop refuses anything the player can't afford, already owns, or has bought too many of, and closes the moment the phase ends.
@@ -209,6 +241,11 @@ The numbers match the diagram.
 <figure class="diagram">
   <a href="../../diagrams/gas-skill-trees.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/gas-skill-trees.svg" alt="The four skill trees, Assassin, Gambler, Tank and Magician, three tiers each costing 20 to 50 souls, each tier locked until the one above is owned, with the attribute each skill sets. Below them the four ability upgrades at 50 souls each." /></a>
   <figcaption>Every skill is a switch on the hero's attribute set. The shop flips it; combat reads it.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC6_upgrade.jpg" aria-label="Spending upgrade points mid-fight: the ability icons light up as they&#x27;re learned."><source src="../../media/clips/GC6_upgrade.mp4" type="video/mp4"></video>
+  <figcaption>Spending upgrade points mid-fight: the ability icons light up as they're learned.</figcaption>
 </figure>
 
 #### What it does
@@ -257,6 +294,17 @@ Twelve skills sit in four trees of three tiers: Assassin (stealth and attack pow
   <figcaption>Six jobs, two copies of the inventory, and one handle number that both machines agree on.</figcaption>
 </figure>
 
+<div class="media-grid">
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/GC7-AU5_elixir-heartbeat.jpg" aria-label="Drinking the Elixir of Life at low health: health jumps, the other potion slots go on cooldown, and the heartbeat stops."><source src="../../media/clips/GC7-AU5_elixir-heartbeat.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>Drinking the Elixir of Life at low health: health jumps, the other potion slots go on cooldown, and the heartbeat stops.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/Potion_blood-serum.jpg" aria-label="Blood Serum: the potion leaves its slot and the burning effect kicks in."><source src="../../media/clips/Potion_blood-serum.mp4" type="video/mp4"></video>
+  <figcaption>Blood Serum: the potion leaves its slot and the burning effect kicks in.</figcaption>
+</figure>
+</div>
+
 #### What it does
 
 Potions bought in the shop go into a five-slot inventory. Buying the same potion again stacks it, up to three, and each potion can only be bought three times a match. In the arena a number key uses the potion in that slot: it applies its buff, the stack goes down by one, and an empty stack disappears. Nightflare works the same way from the player's side, but instead of a buff it sets off the blind bomb it granted when it was bought, blinding every enemy around the player.
@@ -298,6 +346,11 @@ Six jobs, numbered as in the diagram. The first function in each row carries the
 
 ### The life of a hit
 
+<figure class="media">
+  <a href="../../media/shots/GC8_hit-sweep-debug-2.jpg" target="_blank" rel="noopener"><img src="../../media/shots/GC8_hit-sweep-debug-2.jpg" alt="Gameplay with debug capsules drawn along a sword swing, green where they hit a skeleton and red where they missed." loading="lazy" /></a>
+  <figcaption>Hit detection drawn on screen: the sweeps between the sword's sockets (green = hit, red = miss).</figcaption>
+</figure>
+
 <figure class="diagram">
   <a href="../../diagrams/gas-life-of-a-hit.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/gas-life-of-a-hit.svg" alt="The life of a hit in five stages, each condition coloured by the section that controls it. 1 Can I attack: weapon equipped tag, cost and cooldown, not stunned, combo window. 2 Where does it hit: melee socket sweep, projectiles and radius sweeps, hostile targets only, each hit once. 3 How hard: damage effect and MMC reading Attack Damage, stats and ability level, skill tree buffs, a damage effect per combo section. 4 How much is taken: Armour, Loaded Dice, Health clamped. 5 What happens next: knockback and death abilities, souls and XP for the killer." /></a>
   <figcaption>Every hit answers five questions, and each answer belongs to a different system.</figcaption>
@@ -320,6 +373,17 @@ The sections below follow a hit in order:
   <a href="../../diagrams/gas-melee.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/gas-melee.svg" alt="A melee combo in seven numbered steps. On the attacker's PC and the server: a key press starts the ability, which commits, slows the hero and plays the montage. On every machine the montage's AN_SendTargetGroup notify sweeps between sword sockets, skips the attacker, anyone already hit and anyone not hostile, plays local sparks and sends the hits in a gameplay event, even with no hits. On the server, StartCombo handles the first hit and starts the combo listeners; the combo window notify sets the next section when the right button is pressed in time; later hits arrive on ability.combo.damage. Every hit applies a damage effect with a spec and a context holding the hit. The table below lists every function." /></a>
   <figcaption>The montage decides when, the sword decides what was hit, and only the server decides that it counts.</figcaption>
 </figure>
+
+<div class="media-grid">
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC1_light-combo.jpg" aria-label="A light combo into a group of skeletons."><source src="../../media/clips/GC1_light-combo.mp4" type="video/mp4"></video>
+  <figcaption>A light combo into a group of skeletons.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC9_hit-sweeps.jpg" aria-label="The same combos with the hit sweeps drawn."><source src="../../media/clips/GC9_hit-sweeps.mp4" type="video/mp4"></video>
+  <figcaption>The same combos with the hit sweeps drawn.</figcaption>
+</figure>
+</div>
 
 #### What it does
 
@@ -382,6 +446,25 @@ The numbers match the diagram.
   <a href="../../diagrams/gas-ranged.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/gas-ranged.svg" alt="Four ranged and area abilities side by side, each with four numbered steps coloured by the machine that runs them. Shoot: hold aim activates without paying, RT makes the server spawn a projectile carrying the hit spec, every machine moves it and the server applies the spec on overlap, and the third shot pays mana and starts the cooldown. Thrust: commit and wait for the start event, a speed effect from the server plus forward input on the attacker's PC, a detection sphere on a socket, and the server launches, damages and burns each enemy. Smash and stun: a radius effect at the ability level sets the radius attribute, the hit notify sweeps with it, the impact slows the caster and starts the VFX effect, and the server skips airborne targets before pushing and applying the effect. Nightflare: using the item activates the granted ability, which overlaps a 240 radius sphere, filters targets and applies the blind effect. Below, an in-match upgrade raises the ability level, which every spec reads for radius, damage, stun length, VFX length, thrust speed and shoot cooldown. Links: the shop, levelling and melee feed in; the AI, the damage pipeline and knockback read from it." /></a>
   <figcaption>Four abilities, four ways of finding targets, and one ability level that scales them all.</figcaption>
 </figure>
+
+<div class="media-grid">
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC10_shoot.jpg" aria-label="Shoot."><source src="../../media/clips/GC10_shoot.mp4" type="video/mp4"></video>
+  <figcaption>Shoot.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC11-AI5_smash-level1.jpg" aria-label="Smash at level 1."><source src="../../media/clips/GC11-AI5_smash-level1.mp4" type="video/mp4"></video>
+  <figcaption>Smash at level 1.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC12_stun-field.jpg" aria-label="Stun field: opens, holds the skeletons, then closes."><source src="../../media/clips/GC12_stun-field.mp4" type="video/mp4"></video>
+  <figcaption>Stun field: opens, holds the skeletons, then closes.</figcaption>
+</figure>
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/GC13_thrust.jpg" aria-label="Thrust."><source src="../../media/clips/GC13_thrust.mp4" type="video/mp4"></video>
+  <figcaption>Thrust.</figcaption>
+</figure>
+</div>
 
 #### What it does
 
@@ -529,6 +612,16 @@ The numbers match the diagram. Everything here runs on the server; Health then r
 <figure class="diagram">
   <a href="../../diagrams/gas-death.svg" target="_blank" rel="noopener" title="Open full size"><img src="../../diagrams/gas-death.svg" alt="Death, rewards, stun and knockback in twelve numbered steps, coloured by the machine that runs them. Death and respawn: 1, on the server HealthUpdated at zero applies the death effect, which grants the dead tag, and sends the dead event with the killing blow's context; 2, the dead tag replicates, so DeathTagUpdated runs StartDeathSequence on every machine, turning input off, cancelling abilities, playing the montage, hiding the hero from AI and dissolving the body, while the banner and death sound play only on the dying player's screen; 3, when the montage ends the capsule stops blocking others and the server starts the respawn timer, which removes the death effect; 4, the tag's removal runs Respawn on every machine, resetting the hero at their start spot with full stats. Rewards, in UGAP_Dead on the server: 5, the killer comes from the context and only heroes get credit; 6, the amount depends on whether a hero or skeleton died, and Stacked Odds can double it; 7, the killer gets everything alone, or half with the rest split between friendly heroes nearby; 8, a reward effect fills in XP and souls with SetByCaller and the kill is reported to the Game Mode. Stun and fall back: 9, the tag plays a montage, turns a player's input off and blocks abilities; 10, a skeleton's behaviour tree pauses. Knockback: 11, PushTarget stores the velocity in a hit result and sends the target a launch event; 12, the target's UGAP_Launched commits and launches itself, and the movement replicates. Links: the damage pipeline and the attacks feed in; levelling, the shop and the framework read from it." /></a>
   <figcaption>The server decides; tags and events carry the decision to every machine.</figcaption>
+</figure>
+
+<figure class="media">
+  <video controls playsinline preload="none" poster="../../media/clips/GC16-AU6_death-muffle.jpg" aria-label="Dying: YOU DIED, the body dissolves, the music muffles, then respawn."><source src="../../media/clips/GC16-AU6_death-muffle.mp4" type="video/mp4"></video>
+  <figcaption><span class="sound">With sound</span>Dying: YOU DIED, the body dissolves, the music muffles, then respawn.</figcaption>
+</figure>
+
+<figure class="media">
+  <video data-loop muted loop playsinline preload="none" poster="../../media/clips/NW1-GC15_pvp-both.jpg" aria-label="Killing another player, seen from both clients."><source src="../../media/clips/NW1-GC15_pvp-both.mp4" type="video/mp4"></video>
+  <figcaption>Killing another player, seen from both clients.</figcaption>
 </figure>
 
 #### What it does
