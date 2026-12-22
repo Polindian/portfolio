@@ -66,6 +66,7 @@ Changes found while studying the Champions Arena code. Each one becomes a refact
 - **Backend: lock down /Session and /SessionCancel** (anyone can start or cancel servers), and protect the server secret (plain HTTP). See "Online backend findings".
 - **Backend: port race, in-memory session list, unused /Sessions filter, Flask dev server, stale -DevAuthCred in launchTwoClients.bat.** See "Online backend findings".
 - **Upgrade glow vs cost:** make the ability icon's upgrade glow only show when you can afford the next level (points ≥ level + 1) and the ability isn't maxed (see "Ability upgrades" below).
+- **Input after dying at round end:** stop the dead-player clean-up from re-enabling input once the round is over, then re-record the WorkingMatch 4:25 – 4:50 moment as the "after" clip (see "Input comes back after dying at round end" below).
 - **Volume slider Right key:** decide whether Right should move focus to the quality options at all (see "Slider Right only navigates at full volume" under UI). Test both routes with a controller.
 
 **Learning and website:**
@@ -674,3 +675,14 @@ Found while recording: heavy abilities couldn't be upgraded in the match, which 
 - **Glow shows when you can't afford it:** `UAbilityGauge::UpgradePointUpdated` lights the upgrade glow whenever `UpgradePoint > 0`, so it promises an upgrade the server will refuse. Fix: compare against `Spec->Level + 1`, and re-check when the ability levels up.
 - **Max-level glow is overwritten:** in the same function, the max-level branch sets the parameter to 0, then the next line sets it back to `HasUpgradePoint ? 1 : 0`, so a level-4 ability still glows. Fix: `return` after the max-level set (or fold it into one condition).
 - **No feedback on a refused upgrade:** the server just returns. Consider a "not enough points" sound or a shake on the icon.
+
+
+## Input comes back after dying at round end (2026-12-22)
+
+**Evidence:** WorkingMatch.mp4, 4:25 – 4:50 (keep it as the "before" clip). I die at 4:25, the match ends while I'm dead, and at 4:36 I'm back on my feet and can still move and attack behind the MATCH LOST / BLUE TEAM TRIUMPH banners. The skeletons have also gone at this point.
+
+**Likely cause:** `AChrisGameMode::EndRound` calls `Client_OnRoundEnd` (which runs `DisableInput`) straight away, then `CleanUpDeadPlayers` after `DeathCleanupDelay`. That calls `ForceResetFromDeath` on dead players, which removes the death tag; `AChrisCharacter::DeathTagUpdated` then runs `AChrisPlayerCharacter::OnRespawn`, and `OnRespawn` calls `SetInputEnabledFromPlayerController(true)`. So input is switched back on after the round already turned it off. A player who was alive at round end never hits this.
+
+- **Fix:** have `OnRespawn` only re-enable input while the round is active (e.g. check the controller's `bIsRoundActive`, or the match phase on the game state), or call `Client_OnRoundEnd` again after the clean-up.
+- **Skeletons gone at match end:** check whether `EndMatch` returns the skeletons to the pool on purpose. After a normal round end (1:49 in the same video) they stay standing.
+- **Test:** die a moment before the round timer runs out (or before the last flag falls) and try to move after the banner.
